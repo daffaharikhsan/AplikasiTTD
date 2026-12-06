@@ -18,8 +18,6 @@ export const GEJALA_5L = [
   { kolom: "g_lalai", nama: "Lalai", tanya: "Apakah kamu sulit berkonsentrasi atau mudah lupa?" },
 ] as const;
 
-export type Kolom5L = (typeof GEJALA_5L)[number]["kolom"];
-
 export const POLA_MAKAN = [
   {
     kolom: "makan_zat_besi",

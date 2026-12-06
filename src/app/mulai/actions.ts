@@ -143,7 +143,8 @@ export async function simpanJadwal(_: HasilForm, fd: FormData): Promise<HasilFor
   const db = supabaseAdmin();
   const { error } = await db.from("siswi").update(update).eq("id", s.id);
   if (error) return { galat: "Gagal menyimpan: " + error.message };
-  // Jadwal diganti → pengingat hari ini mengikuti jam yang baru (batas 2 pesan/hari ortu & guru tetap berlaku)
+  // Jadwal diganti → pengingat hari ini mengikuti jam yang baru (batas 2 pesan/hari ortu tetap berlaku;
+  // guru dikirimi ulang karena log guru sebelum updated_at diabaikan)
   await db.from("klaim_pengingat").delete().eq("siswi_id", s.id).eq("tanggal", hariIni);
 
   if (fd.get("dari") === "pengingat") redirect("/pengingat?tersimpan=1");

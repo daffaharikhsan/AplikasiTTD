@@ -12,7 +12,6 @@ export type Pengaturan = {
   hariSekolah: number[];
   jamSekolah: { mulai: string; selesai: string };
   maksPesanPerHari: number;
-  lamaHaidOtomatis: number;
   periodePenelitian: { mulai: string | null; selesai: string | null };
 };
 
@@ -26,7 +25,6 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
   hariSekolah: [1, 2, 3, 4, 5],
   jamSekolah: { mulai: "07:00", selesai: "14:00" },
   maksPesanPerHari: 2,
-  lamaHaidOtomatis: 7,
   periodePenelitian: { mulai: null, selesai: null },
 };
 
@@ -40,7 +38,6 @@ const PETA: Record<string, keyof Pengaturan> = {
   hari_sekolah: "hariSekolah",
   jam_sekolah: "jamSekolah",
   maks_pesan_per_hari: "maksPesanPerHari",
-  lama_haid_otomatis: "lamaHaidOtomatis",
   periode_penelitian: "periodePenelitian",
 };
 

@@ -152,6 +152,7 @@ Pakai HP lain kalau bisa, atau link ortu akun uji coba.
 | G3 | Jadwal siswi di hari & jam sekolah | Guru menerima **satu** ringkasan berisi nama siswi yang belum minum | ☐ |
 | G4 | Jadwal di luar jam sekolah (mis. 19.00) atau hari Minggu | Guru **tidak** menerima notifikasi | ☐ |
 | G5 | Jadwal sebelum jam sekolah (mis. 06.00) dan siswi belum centang | Pukul 07.00 guru menerima ringkasan "Belum minum TTD" berisi siswi itu | ☐ |
+| G6 | Setelah G3, siswi mengubah jam minum hari itu dan belum centang | Saat jam baru tiba, guru menerima ringkasan lagi untuk siswi itu | ☐ |
 
 ### H. Edukasi
 | # | Langkah | Hasil yang diharapkan | ✓ |

@@ -37,26 +37,38 @@ export async function kirimPush(pemilik: Pemilik, isi: IsiNotifikasi & { url: st
     .eq(kolom, nilai);
 
   let terkirim = 0;
+  let kedaluwarsa = 0;
   let galat = "";
   const payload = JSON.stringify({ title: isi.judul, body: isi.isi, url: isi.url, tag: isi.tag });
   for (const l of langganan ?? []) {
+    const kirim = () =>
+      sendNotification({ endpoint: l.endpoint, keys: { p256dh: l.p256dh, auth: l.auth } }, payload, {
+        TTL: 60 * 60 * 6,
+        urgency: "high",
+      });
     try {
-      await sendNotification(
-        { endpoint: l.endpoint, keys: { p256dh: l.p256dh, auth: l.auth } },
-        payload,
-        { TTL: 60 * 60 * 6, urgency: "high" },
-      );
+      try {
+        await kirim();
+      } catch (e: unknown) {
+        // Gangguan sementara layanan push (jaringan, 429, 5xx) → coba sekali lagi
+        const kode = (e as { statusCode?: number }).statusCode;
+        if (kode !== undefined && kode !== 429 && kode < 500) throw e;
+        await new Promise((r) => setTimeout(r, 1000));
+        await kirim();
+      }
       terkirim++;
     } catch (e: unknown) {
       const kode = (e as { statusCode?: number }).statusCode;
       if (kode === 404 || kode === 410) {
         await db.from("push_langganan").delete().eq("id", l.id);
+        kedaluwarsa++;
       } else {
         galat = `push ${kode ?? ""} ${(e as Error).message ?? ""}`.trim();
       }
     }
   }
-  return { terkirim, total: langganan?.length ?? 0, galat };
+  if (!galat && kedaluwarsa) galat = "Langganan kedaluwarsa (perlu aktifkan pengingat lagi)";
+  return { terkirim, total: langganan?.length ?? 0, kedaluwarsa, galat };
 }
 
 /** Satu-satunya kanal pengingat adalah push notification (WhatsApp gateway tidak dipakai). */
@@ -66,6 +78,8 @@ export async function kirimKe(
 ): Promise<HasilKirim> {
   const push = await kirimPush(pemilik, isi);
   if (push.terkirim > 0) return { kanal: "push", status: "terkirim", detail: `${push.terkirim}/${push.total} perangkat` };
+  if (push.total > 0 && push.kedaluwarsa === push.total)
+    return { kanal: "push", status: "dilewati", detail: push.galat };
   if (push.total > 0) return { kanal: "push", status: "gagal", detail: push.galat };
   return { kanal: "tidak_ada", status: "dilewati", detail: "Belum mengaktifkan notifikasi" };
 }

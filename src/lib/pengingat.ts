@@ -18,6 +18,7 @@ type SiswiBaris = {
   hari_minum: number | null;
   mulai_tanggal: string;
   zona_waktu: string | null;
+  updated_at: string;
 };
 
 type PenerimaBaris = {
@@ -55,7 +56,7 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
   const db = supabaseAdmin();
   const { data: daftarSiswi, error } = await db
     .from("siswi")
-    .select("id, nama, kelas, no_wa, status, jam_minum, hari_minum, mulai_tanggal, zona_waktu")
+    .select("id, nama, kelas, no_wa, status, jam_minum, hari_minum, mulai_tanggal, zona_waktu, updated_at")
     .not("status", "is", null)
     .not("jam_minum", "is", null)
     .lte("mulai_tanggal", besok);
@@ -86,7 +87,7 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
       .not("penerima_id", "is", null),
     db
       .from("log_notifikasi")
-      .select("penerima_id, tahap, status, siswi_ids")
+      .select("penerima_id, tahap, status, siswi_ids, created_at")
       .eq("target", "guru")
       .eq("tanggal", sekolah.tanggal)
       .not("penerima_id", "is", null),
@@ -173,24 +174,28 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
    * Tidak bergantung pada klaim tahap siswi: siswi yang jadwalnya sebelum jam sekolah
    * ikut di ringkasan pertama, dan tiap siswi masuk sekali per tahap per hari
    * (dicek dari log), jadi tidak ada siswi yang hilang karena batas pesan harian.
+   * Log sebelum siswi mengubah jadwal/status (siswi.updated_at) diabaikan → guru dikirimi ulang.
    */
   const hariSekolah = cfg.hariSekolah.includes(sekolah.hari);
   const jamSekolah =
     sekolah.menit >= jamKeMenit(cfg.jamSekolah.mulai) && sekolah.menit <= jamKeMenit(cfg.jamSekolah.selesai);
   if (hariSekolah && jamSekolah) {
-    // Siswi yang sudah tercakup per (guru, tahap): terkirim/dilewati = selesai; gagal dicoba ulang maks 3 kali
-    const tercakup = new Set<string>();
-    const gagalKe = new Map<string, number>();
+    // Riwayat kiriman per (guru, tahap, siswi)
+    const riwayat = new Map<string, { status: string; pada: number }[]>();
     for (const r of logGuruQ.data ?? []) {
       for (const id of (r.siswi_ids as string[] | null) ?? []) {
         const k = `${r.penerima_id}:${r.tahap}:${id}`;
-        if (r.status === "gagal") {
-          const n = (gagalKe.get(k) ?? 0) + 1;
-          gagalKe.set(k, n);
-          if (n >= 3) tercakup.add(k);
-        } else tercakup.add(k);
+        const arr = riwayat.get(k) ?? [];
+        arr.push({ status: r.status, pada: Date.parse(r.created_at) });
+        riwayat.set(k, arr);
       }
     }
+    // Tercakup = sejak jadwal terakhir diubah sudah terkirim/dilewati, atau gagal 3 kali
+    const tercakup = (guruId: string, tahap: Tahap, s: SiswiBaris) => {
+      const sejak = Date.parse(s.updated_at);
+      const r = (riwayat.get(`${guruId}:${tahap}:${s.id}`) ?? []).filter((x) => x.pada >= sejak);
+      return r.some((x) => x.status !== "gagal") || r.length >= 3;
+    };
 
     const perGuru = new Map<string, { guru: PenerimaBaris; tahap1: SiswiBaris[]; tahap2: SiswiBaris[] }>();
     for (const s of terjadwalHariIni) {
@@ -201,9 +206,9 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
       const tahap: Tahap = kini.menit >= t1 + (cfg.jedaTahap2Menit[s.status] ?? 60) ? 2 : 1;
       for (const p of penerimaPer.get(s.id) ?? []) {
         if (p.berhenti || p.peran !== "guru") continue;
-        if (tercakup.has(`${p.id}:${tahap}:${s.id}`)) continue;
+        if (tercakup(p.id, tahap, s)) continue;
         // Sudah diberi tahu "belum minum" → tidak perlu lagi "sudah waktunya"
-        if (tahap === 1 && tercakup.has(`${p.id}:2:${s.id}`)) continue;
+        if (tahap === 1 && tercakup(p.id, 2, s)) continue;
         const g = perGuru.get(p.id) ?? { guru: p, tahap1: [], tahap2: [] };
         (tahap === 1 ? g.tahap1 : g.tahap2).push(s);
         perGuru.set(p.id, g);
