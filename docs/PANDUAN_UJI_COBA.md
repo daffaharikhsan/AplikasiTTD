@@ -59,7 +59,7 @@ PENGINGAT (otomatis, dicek tiap 5 menit, berhenti setelah dicentang)
   Jam minum          → notifikasi ke siswi + orang tua + guru
   +1 jam (anemia +30 menit) belum dicentang → notifikasi lebih tegas ke ketiganya
   19.00 belum dicentang → notifikasi terakhir, hanya ke siswi
-  Orang tua/guru maksimal 2 pesan per hari; guru hanya di hari & jam sekolah (07.00–14.00)
+  Orang tua maksimal 2 pesan per hari; guru hanya di hari & jam sekolah (07.00–14.00), tiap siswi masuk ringkasan sekali per tahap (jadwal sebelum 07.00 ikut ringkasan pukul 07.00)
 
 ORANG TUA  buka link dari siswi → "Aktifkan pengingat" → melihat status minum anak
 GURU       buka link dari peneliti → "Aktifkan pengingat" → ringkasan siswi yang belum minum
@@ -118,13 +118,7 @@ Dari **Profil** → **Sudah periksa lagi? Perbarui Hb**:
 | C5 | Di hari **tanpa** jadwal (mingguan) | Tertulis "Jadwal berikutnya: …" dan tidak ada tombol centang | ☐ |
 | C6 | Jika ada jadwal kemarin yang terlewat | Muncul kotak "TTD … belum dicentang. Sudah diminum tapi lupa centang?" | ☐ |
 
-### D. Haid
-| # | Langkah | Hasil yang diharapkan | ✓ |
-|---|---|---|---|
-| D1 | Tekan **Saya sedang haid** | Berubah menjadi "Haid hari ke-1", pesan di kartu berubah | ☐ |
-| D2 | Lihat kalender | Hari ini ditandai warna haid (pink) | ☐ |
-| D3 | Tekan **Haid sudah selesai** | Kembali ke tombol "Saya sedang haid" | ☐ |
-| D4 | Jadwal **tidak** bertambah saat haid | Hanya pesan yang berubah (sesuai pedoman 1 tablet/minggu) | ☐ |
+### D. (dihapus — fitur catat haid tidak dipakai lagi)
 
 ### E. Notifikasi
 | # | Langkah | Hasil yang diharapkan | ✓ |
@@ -157,6 +151,7 @@ Pakai HP lain kalau bisa, atau link ortu akun uji coba.
 | G2 | **Aktifkan pengingat** | Kotak hijau "Pengingat aktif" | ☐ |
 | G3 | Jadwal siswi di hari & jam sekolah | Guru menerima **satu** ringkasan berisi nama siswi yang belum minum | ☐ |
 | G4 | Jadwal di luar jam sekolah (mis. 19.00) atau hari Minggu | Guru **tidak** menerima notifikasi | ☐ |
+| G5 | Jadwal sebelum jam sekolah (mis. 06.00) dan siswi belum centang | Pukul 07.00 guru menerima ringkasan "Belum minum TTD" berisi siswi itu | ☐ |
 
 ### H. Edukasi
 | # | Langkah | Hasil yang diharapkan | ✓ |

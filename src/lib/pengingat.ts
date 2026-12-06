@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { ambilPengaturan } from "@/lib/pengaturan";
 import { saatLokal, jamKeMenit, tambahHari, type SaatLokal } from "@/lib/waktu";
-import { terjadwal, sedangHaidPada, type StatusJadwal, type Haid } from "@/lib/jadwal";
+import { terjadwal, type StatusJadwal } from "@/lib/jadwal";
 import { pesanSiswi, pesanOrtu, pesanGuru, namaDepan, type Tahap } from "@/lib/pesan";
 import { kirimKe, type HasilKirim } from "@/lib/notifikasi";
 import { zonaSiswi } from "@/lib/zona";
@@ -70,13 +70,8 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
   if (terjadwalHariIni.length === 0) return ringkasan;
   const ids = terjadwalHariIni.map((s) => s.id);
 
-  const [konsumsiQ, haidQ, klaimQ, relasiQ, logQ] = await Promise.all([
+  const [konsumsiQ, klaimQ, relasiQ, logQ, logGuruQ] = await Promise.all([
     db.from("konsumsi").select("siswi_id, tanggal").gte("tanggal", kemarin).lte("tanggal", besok).in("siswi_id", ids),
-    db
-      .from("periode_haid")
-      .select("siswi_id, mulai, selesai")
-      .in("siswi_id", ids)
-      .gte("mulai", tambahHari(kemarin, -cfg.lamaHaidOtomatis)),
     db.from("klaim_pengingat").select("siswi_id, tanggal, tahap").gte("tanggal", kemarin).lte("tanggal", besok).in("siswi_id", ids),
     db
       .from("siswi_penerima")
@@ -89,16 +84,16 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
       .lte("tanggal", besok)
       .eq("status", "terkirim")
       .not("penerima_id", "is", null),
+    db
+      .from("log_notifikasi")
+      .select("penerima_id, tahap, status, siswi_ids")
+      .eq("target", "guru")
+      .eq("tanggal", sekolah.tanggal)
+      .not("penerima_id", "is", null),
   ]);
 
   const sudahMinum = new Set((konsumsiQ.data ?? []).map((r) => `${r.siswi_id}:${r.tanggal}`));
   const sudahKlaim = new Set((klaimQ.data ?? []).map((r) => `${r.siswi_id}:${r.tanggal}:${r.tahap}`));
-  const haidPer = new Map<string, Haid[]>();
-  for (const h of haidQ.data ?? []) {
-    const arr = haidPer.get(h.siswi_id) ?? [];
-    arr.push({ mulai: h.mulai, selesai: h.selesai });
-    haidPer.set(h.siswi_id, arr);
-  }
   const penerimaPer = new Map<string, PenerimaBaris[]>();
   for (const r of relasiQ.data ?? []) {
     const p = r.penerima as unknown as PenerimaBaris | null;
@@ -128,12 +123,6 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
     ringkasan[hasil.status === "terkirim" ? "terkirim" : hasil.status === "gagal" ? "gagal" : "dilewati"]++;
   };
 
-  // Guru: hanya pada hari & jam sekolah (zona sekolah); dikumpulkan jadi satu ringkasan per guru per tahap
-  const hariSekolah = cfg.hariSekolah.includes(sekolah.hari);
-  const jamSekolah =
-    sekolah.menit >= jamKeMenit(cfg.jamSekolah.mulai) && sekolah.menit <= jamKeMenit(cfg.jamSekolah.selesai);
-  const ringkasanGuru = new Map<string, { guru: PenerimaBaris; tahap: Tahap; siswi: SiswiBaris[] }>();
-
   const jamTahap3 = jamKeMenit(cfg.jamTahap3);
 
   for (const s of terjadwalHariIni) {
@@ -153,9 +142,8 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
     if (!klaim || klaim.length === 0) continue;
     ringkasan.diproses++;
 
-    const haid = sedangHaidPada(haidPer.get(s.id) ?? [], hariIni, cfg.lamaHaidOtomatis);
     const hasilSiswi = await kirimKe({ siswiId: s.id }, {
-      ...pesanSiswi(s.status, tahap, haid),
+      ...pesanSiswi(s.status, tahap),
       url: `${urlApp()}/kalender`,
       tag: `ttd-${hariIni}`,
     });
@@ -164,15 +152,7 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
     if (tahap === 3) continue; // tahap 3 hanya untuk siswi
 
     for (const p of penerimaPer.get(s.id) ?? []) {
-      if (p.berhenti) continue;
-      if (p.peran === "guru") {
-        if (!hariSekolah || !jamSekolah) continue;
-        const kunci = `${p.id}:${tahap}`;
-        const g = ringkasanGuru.get(kunci) ?? { guru: p, tahap, siswi: [] };
-        g.siswi.push(s);
-        ringkasanGuru.set(kunci, g);
-        continue;
-      }
+      if (p.berhenti || p.peran !== "ortu") continue; // guru diproses terpisah di bawah
       const k = kunciPesan(p.id, hariIni);
       if ((jumlahPesan.get(k) ?? 0) >= cfg.maksPesanPerHari) {
         catat(hariIni, "ortu", tahap, { kanal: "tidak_ada", status: "dilewati", detail: "Batas pesan harian" }, { siswi_id: s.id, penerima_id: p.id });
@@ -188,21 +168,62 @@ export async function jalankanPengingat(waktu: Date = new Date()) {
     }
   }
 
-  for (const { guru, tahap, siswi } of ringkasanGuru.values()) {
-    const ids = siswi.map((s) => s.id);
-    const k = kunciPesan(guru.id, sekolah.tanggal);
-    if ((jumlahPesan.get(k) ?? 0) >= cfg.maksPesanPerHari) {
-      catat(sekolah.tanggal, "guru", tahap, { kanal: "tidak_ada", status: "dilewati", detail: "Batas pesan harian" }, { siswi_id: ids[0], siswi_ids: ids, penerima_id: guru.id });
-      continue;
+  /*
+   * Guru: satu ringkasan per guru, hanya pada hari & jam sekolah (zona sekolah).
+   * Tidak bergantung pada klaim tahap siswi: siswi yang jadwalnya sebelum jam sekolah
+   * ikut di ringkasan pertama, dan tiap siswi masuk sekali per tahap per hari
+   * (dicek dari log), jadi tidak ada siswi yang hilang karena batas pesan harian.
+   */
+  const hariSekolah = cfg.hariSekolah.includes(sekolah.hari);
+  const jamSekolah =
+    sekolah.menit >= jamKeMenit(cfg.jamSekolah.mulai) && sekolah.menit <= jamKeMenit(cfg.jamSekolah.selesai);
+  if (hariSekolah && jamSekolah) {
+    // Siswi yang sudah tercakup per (guru, tahap): terkirim/dilewati = selesai; gagal dicoba ulang maks 3 kali
+    const tercakup = new Set<string>();
+    const gagalKe = new Map<string, number>();
+    for (const r of logGuruQ.data ?? []) {
+      for (const id of (r.siswi_ids as string[] | null) ?? []) {
+        const k = `${r.penerima_id}:${r.tahap}:${id}`;
+        if (r.status === "gagal") {
+          const n = (gagalKe.get(k) ?? 0) + 1;
+          gagalKe.set(k, n);
+          if (n >= 3) tercakup.add(k);
+        } else tercakup.add(k);
+      }
     }
-    const nama = siswi.map((s) => `${namaDepan(s.nama)} (${s.kelas})`);
-    const hasil = await kirimKe({ penerimaId: guru.id }, {
-      ...pesanGuru(nama, tahap),
-      url: `${urlApp()}/o/${guru.token}`,
-      tag: `ttd-guru-${sekolah.tanggal}-${tahap}`,
-    });
-    if (hasil.status === "terkirim") tambahPesan(k);
-    catat(sekolah.tanggal, "guru", tahap, hasil, { siswi_id: ids[0], siswi_ids: ids, penerima_id: guru.id });
+
+    const perGuru = new Map<string, { guru: PenerimaBaris; tahap1: SiswiBaris[]; tahap2: SiswiBaris[] }>();
+    for (const s of terjadwalHariIni) {
+      const kini = kiniPer.get(s.id)!;
+      if (sudahMinum.has(`${s.id}:${kini.tanggal}`)) continue;
+      const t1 = jamKeMenit(s.jam_minum);
+      if (kini.menit < t1) continue; // belum waktunya
+      const tahap: Tahap = kini.menit >= t1 + (cfg.jedaTahap2Menit[s.status] ?? 60) ? 2 : 1;
+      for (const p of penerimaPer.get(s.id) ?? []) {
+        if (p.berhenti || p.peran !== "guru") continue;
+        if (tercakup.has(`${p.id}:${tahap}:${s.id}`)) continue;
+        // Sudah diberi tahu "belum minum" → tidak perlu lagi "sudah waktunya"
+        if (tahap === 1 && tercakup.has(`${p.id}:2:${s.id}`)) continue;
+        const g = perGuru.get(p.id) ?? { guru: p, tahap1: [], tahap2: [] };
+        (tahap === 1 ? g.tahap1 : g.tahap2).push(s);
+        perGuru.set(p.id, g);
+      }
+    }
+
+    for (const { guru, tahap1, tahap2 } of perGuru.values()) {
+      for (const [tahap, siswi] of [[1, tahap1], [2, tahap2]] as const) {
+        if (siswi.length === 0) continue;
+        const idSiswi = siswi.map((s) => s.id);
+        const nama = siswi.map((s) => `${namaDepan(s.nama)} (${s.kelas})`);
+        const hasil = await kirimKe({ penerimaId: guru.id }, {
+          ...pesanGuru(nama, tahap),
+          url: `${urlApp()}/o/${guru.token}`,
+          // tag unik per kiriman agar ringkasan baru tidak menimpa ringkasan sebelumnya
+          tag: `ttd-guru-${sekolah.tanggal}-${tahap}-${sekolah.menit}`,
+        });
+        catat(sekolah.tanggal, "guru", tahap, hasil, { siswi_id: idSiswi[0], siswi_ids: idSiswi, penerima_id: guru.id });
+      }
+    }
   }
 
   if (logBaris.length) await db.from("log_notifikasi").insert(logBaris);

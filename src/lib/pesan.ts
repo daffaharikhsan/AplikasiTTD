@@ -7,25 +7,24 @@ import type { StatusJadwal } from "@/lib/jadwal";
 export type Tahap = 1 | 2 | 3;
 export type IsiNotifikasi = { judul: string; isi: string };
 
-export function pesanSiswi(status: StatusJadwal, tahap: Tahap, haid: boolean): IsiNotifikasi {
-  const catatanHaid = haid ? " Saat haid tubuh kehilangan zat besi, jadi TTD makin penting." : "";
+export function pesanSiswi(status: StatusJadwal, tahap: Tahap): IsiNotifikasi {
   if (status === "anemia") {
     if (tahap === 1)
-      return { judul: "Waktunya minum TTD", isi: "TTD adalah bagian dari pengobatanmu. Minum sekarang ya." + catatanHaid };
+      return { judul: "Waktunya minum TTD", isi: "TTD adalah bagian dari pengobatanmu. Minum sekarang ya." };
     if (tahap === 2)
       return {
         judul: "Kamu belum minum TTD hari ini",
-        isi: "Kalau terputus, Hb bisa tidak naik dan badan tetap mudah lelah. Yuk minum sekarang." + catatanHaid,
+        isi: "Kalau terputus, Hb bisa tidak naik dan badan tetap mudah lelah. Yuk minum sekarang.",
       };
     return { judul: "Masih ada waktu hari ini", isi: "TTD hari ini belum dicentang. Minum sebelum tidur, lalu centang ya." };
   }
   const cekHb = status === "belum_diketahui" ? " Jangan lupa periksa Hb juga ya." : "";
   if (tahap === 1)
-    return { judul: "Waktunya minum TTD", isi: "Sayangi tubuhmu, cuma butuh semenit." + catatanHaid + cekHb };
+    return { judul: "Waktunya minum TTD", isi: "Sayangi tubuhmu, cuma butuh semenit." + cekHb };
   if (tahap === 2)
     return {
       judul: "Kamu belum minum TTD hari ini",
-      isi: "Belum sempat? Masih ada waktu, yuk sekarang sebelum lupa lagi." + catatanHaid,
+      isi: "Belum sempat? Masih ada waktu, yuk sekarang sebelum lupa lagi.",
     };
   return { judul: "Pengingat terakhir hari ini", isi: "TTD minggu ini belum dicentang. Minum sebelum tidur ya." };
 }

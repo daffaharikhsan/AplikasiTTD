@@ -20,8 +20,8 @@ export default async function Pengingat({ searchParams }: PageProps<"/pengingat"
   const jeda = cfg.jedaTahap2Menit[s.status] ?? 60;
   const t2 = t1 + jeda;
   const t3 = jamKeMenit(cfg.jamTahap3);
-  const p1 = pesanSiswi(s.status, 1, false);
-  const p2 = pesanSiswi(s.status, 2, false);
+  const p1 = pesanSiswi(s.status, 1);
+  const p2 = pesanSiswi(s.status, 2);
   const nama = namaDepan(s.nama);
   const zona = zonaSiswi(s, cfg.zonaWaktu);
 

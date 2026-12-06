@@ -2,7 +2,7 @@
  * Fuzz test logika inti: puluhan ribu kombinasi acak (seed tetap → bisa diulang).
  * Jalankan: npm run uji-fuzz   (tanpa database / jaringan)
  */
-import { tentukanStatus, terjadwal, hitungKepatuhan, haidAktif, sedangHaidPada, jadwalBerikutnya, type StatusJadwal, type Diagnosis } from "../src/lib/jadwal";
+import { tentukanStatus, terjadwal, hitungKepatuhan, jadwalBerikutnya, type StatusJadwal, type Diagnosis } from "../src/lib/jadwal";
 import { saatLokal, hariDari, tambahHari, selisihHari, jamKeMenit, menitKeJam, formatTanggalPanjang } from "../src/lib/waktu";
 import { normalisasiNomor, tampilNomor } from "../src/lib/telepon";
 import { zonaValid, zonaSiswi, labelZona } from "../src/lib/zona";
@@ -156,14 +156,6 @@ properti("jadwalBerikutnya: selalu hari jadwal ≥ dari, maksimal 7 hari", 10000
   }
   if (j < dari || selisihHari(dari, j) > 7 || !terjadwal(s, j)) return `${dari} → ${j}`;
 });
-properti("haid: aktif & sedangHaidPada konsisten, berakhir otomatis", 10000, () => {
-  const lama = int(3, 10);
-  const daftar = Array.from({ length: int(0, 4) }, () => { const m = tanggalAcak(); return { mulai: m, selesai: acak() < 0.5 ? null : tambahHari(m, int(0, 12)) }; });
-  const t = tanggalAcak();
-  const a = haidAktif(daftar, t, lama);
-  if (Boolean(a) !== sedangHaidPada(daftar, t, lama)) return `haidAktif ${!!a} vs sedangHaidPada`;
-  if (a && (a.hariKe < 1 || (a.selesai === null && a.hariKe > lama))) return `hariKe ${a.hariKe} lama ${lama}`;
-});
 
 // ---------- Mesin pengingat: simulasi cron tiap 5 menit sepanjang hari ----------
 properti("simulasi cron 5 menit: tiap tahap terkirim ≤ 1x, urut 1→2→3, tahap 1 selalu terkirim", 20000, () => {
@@ -204,7 +196,7 @@ properti("simulasi cron 5 menit: tiap tahap terkirim ≤ 1x, urut 1→2→3, tah
 properti("semua kombinasi teks pesan tidak kosong & tanpa 'undefined'", 3000, () => {
   const nama = pilih(["Ani", "  Siti  Aminah ", "", "<b>Rina</b>", "Dewi 😊", "A".repeat(200), "O'Neil", "=SUM(A1)"]);
   const teks = [
-    pesanSiswi(pilih(STATUS), pilih([1, 2, 3] as const), acak() < 0.5),
+    pesanSiswi(pilih(STATUS), pilih([1, 2, 3] as const)),
     pesanOrtu(namaDepan(nama), pilih([1, 2, 3] as const)),
     pesanGuru(Array.from({ length: int(1, 40) }, () => namaDepan(nama) || "?"), pilih([1, 2] as const)),
   ];

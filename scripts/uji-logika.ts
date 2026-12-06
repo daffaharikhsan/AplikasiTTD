@@ -3,7 +3,7 @@
  * Jalankan: npx tsx scripts/uji-logika.ts
  */
 import assert from "node:assert/strict";
-import { tentukanStatus, terjadwal, hitungKepatuhan, haidAktif, jadwalBerikutnya } from "../src/lib/jadwal";
+import { tentukanStatus, terjadwal, hitungKepatuhan, jadwalBerikutnya } from "../src/lib/jadwal";
 import { saatLokal, hariDari, tambahHari, formatTanggalPanjang } from "../src/lib/waktu";
 import { normalisasiNomor, tampilNomor } from "../src/lib/telepon";
 import { zonaValid, zonaSiswi, labelZona } from "../src/lib/zona";
@@ -41,11 +41,6 @@ assert.deepEqual(k, { jadwal: 2, diminum: 0, persen: 0 });
 const harian = { status: "anemia" as const, hari_minum: null, mulai_tanggal: "2026-11-10" };
 k = hitungKepatuhan(harian, new Set(["2026-11-10", "2026-11-11", "2026-11-13"]), "2026-11-14");
 assert.deepEqual(k, { jadwal: 4, diminum: 3, persen: 75 });
-
-// Haid otomatis berakhir setelah 7 hari
-assert.equal(haidAktif([{ mulai: "2026-11-10", selesai: null }], "2026-11-16", 7)?.hariKe, 7);
-assert.equal(haidAktif([{ mulai: "2026-11-10", selesai: null }], "2026-11-17", 7), null);
-assert.equal(haidAktif([{ mulai: "2026-11-10", selesai: "2026-11-12" }], "2026-11-13", 7), null);
 
 // Nomor WA
 assert.equal(normalisasiNomor("0812-3456-7890"), "6281234567890");

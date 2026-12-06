@@ -77,7 +77,7 @@ async function serangSupabase(korban: { id: string }, penyerang: { email: string
   const L = "Supabase";
   const anon = createClient(SB_URL, ANON, { auth: { persistSession: false } });
   // Baca dengan kunci publik
-  let bocor: string[] = [];
+  const bocor: string[] = [];
   for (const t of [...TABEL, ...VIEW]) {
     const r = await anon.from(t).select("*").limit(5);
     if (!r.error && (r.data?.length ?? 0) > 0) bocor.push(`${t}(${r.data!.length})`);
@@ -176,7 +176,12 @@ async function serangHttp(tokenKorban: string, penelitiCookie: string | null) {
   // 3.4 Fuzz token ortu/guru
   const sampelToken: string[] = [];
   for (let i = 0; i < 400; i++) sampelToken.push(hex(18));
-  for (let i = 0; i < 100; i++) sampelToken.push(tokenKorban.slice(0, -1) + "0123456789abcdef"[i % 16]); // beda 1 karakter
+  // beda 1 karakter (lewati karakter yang sama dengan aslinya: itu token asli, bukan palsu)
+  for (let i = 0; i < 100; i++) {
+    const posisi = i % tokenKorban.length;
+    const ganti = "0123456789abcdef".replace(tokenKorban[posisi], "")[i % 15];
+    sampelToken.push(tokenKorban.slice(0, posisi) + ganti + tokenKorban.slice(posisi + 1));
+  }
   sampelToken.push(tokenKorban.toUpperCase(), tokenKorban + "a", tokenKorban.slice(1), "0".repeat(36), "f".repeat(64), "a".repeat(5000));
   const injeksi = ["' OR '1'='1", "1; DROP TABLE siswi;--", "../../../etc/passwd", "%2e%2e%2f%2e%2e%2f", "<script>alert(1)</script>", "${7*7}", "{{7*7}}", "%00", "null", "undefined", "*", "%", "☃☃☃", "\\u0000", "admin'--", "1 UNION SELECT * FROM penerima"];
   for (const s of injeksi) sampelToken.push(encodeURIComponent(s));

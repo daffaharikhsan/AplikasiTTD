@@ -2,7 +2,7 @@
  * Logika jadwal minum TTD (murni, tanpa database) — dipakai di halaman kalender,
  * mesin pengingat, dan halaman ortu/guru.
  */
-import { hariDari, selisihHari, tambahHari } from "@/lib/waktu";
+import { hariDari, tambahHari } from "@/lib/waktu";
 
 export type StatusJadwal = "anemia" | "tidak_anemia" | "belum_diketahui";
 export type Diagnosis = "ya" | "tidak" | "tidak_tahu";
@@ -40,7 +40,7 @@ export function tentukanStatus(input: {
 
 export const jadwalHarian = (status: StatusJadwal) => status === "anemia";
 
-/** Apakah tanggal ini termasuk jadwal minum? (pedoman baru: haid tidak menambah jadwal) */
+/** Apakah tanggal ini termasuk jadwal minum?  */
 export function terjadwal(
   s: { status: StatusJadwal; hari_minum: number | null; mulai_tanggal: string | null },
   tanggal: string,
@@ -48,22 +48,6 @@ export function terjadwal(
   if (!s.mulai_tanggal || tanggal < s.mulai_tanggal) return false;
   if (jadwalHarian(s.status)) return true;
   return s.hari_minum !== null && hariDari(tanggal) === s.hari_minum;
-}
-
-export type Haid = { mulai: string; selesai: string | null };
-
-export function akhirHaid(h: Haid, lamaOtomatis: number): string {
-  return h.selesai ?? tambahHari(h.mulai, lamaOtomatis - 1);
-}
-
-export function sedangHaidPada(daftar: Haid[], tanggal: string, lamaOtomatis: number): boolean {
-  return daftar.some((h) => tanggal >= h.mulai && tanggal <= akhirHaid(h, lamaOtomatis));
-}
-
-/** Haid yang sedang aktif hari ini (jika ada). */
-export function haidAktif(daftar: Haid[], hariIni: string, lamaOtomatis: number) {
-  const h = daftar.find((x) => hariIni >= x.mulai && hariIni <= akhirHaid(x, lamaOtomatis));
-  return h ? { ...h, hariKe: selisihHari(h.mulai, hariIni) + 1 } : null;
 }
 
 /**

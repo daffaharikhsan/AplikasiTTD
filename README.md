@@ -13,7 +13,7 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 |---|---|
 | Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining Hb → pilih jam/hari minum → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
 | Orang tua/wali | Menerima link dari siswi lewat WhatsApp → buka → "Aktifkan pengingat". Tanpa akun |
-| Guru | Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** satu pesan per jam minum, hanya di jam sekolah |
+| Guru | Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari (jadwal sebelum jam sekolah ikut ringkasan pertama) |
 | Peneliti | Halaman `/peneliti`: statistik KPI, daftar guru + link undangan, tanda consent kertas, ekspor CSV |
 
 **Pengingat bertingkat** (dicek tiap 5 menit):
@@ -21,9 +21,9 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 2. +1 jam (anemia +30 menit) jika belum dicentang: siswi + ortu + guru, dengan nada lebih tegas
 3. Malam (19.00): hanya siswi
 
-Pengingat berhenti setelah siswi mencentang. Maksimal 2 pesan/hari per ortu/guru. Semua pengingat dikirim lewat push notification. WhatsApp hanya dipakai siswi/peneliti untuk membagikan link secara manual (tombol "Kirim link via WhatsApp").
+Pengingat berhenti setelah siswi mencentang. Maksimal 2 pesan/hari per ortu (guru tidak dibatasi, tiap siswi hanya masuk sekali per tahap). Semua pengingat dikirim lewat push notification. WhatsApp hanya dipakai siswi/peneliti untuk membagikan link secara manual (tombol "Kirim link via WhatsApp").
 
-**Jadwal** (pedoman baru): tidak anemia dan belum diketahui = 1 tablet/minggu pada hari pilihan siswi. Anemia = harian. Tombol haid **tidak** menambah jadwal; tombol ini mencatat haid dan mengganti isi pesan.
+**Jadwal** (pedoman baru): tidak anemia dan belum diketahui = 1 tablet/minggu pada hari pilihan siswi. Anemia = harian. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
 
 ---
 
@@ -84,8 +84,8 @@ Semua angka klinis dan aturan ada di tabel **`pengaturan`** (Supabase → Table 
 | `jeda_tahap2_menit` | anemia 30, lainnya 60 | Jeda pengingat kedua |
 | `jam_tahap3` | `"19:00"` | Pengingat malam |
 | `hari_sekolah`, `jam_sekolah` | Sen–Jum, 07:00–14:00 | Guru hanya dikirimi di rentang ini |
-| `maks_pesan_per_hari` | `2` | Per ortu/guru |
-| `lama_haid_otomatis` | `7` | Haid otomatis selesai setelah N hari |
+| `maks_pesan_per_hari` | `2` | Per ortu (tidak berlaku untuk guru) |
+| `lama_haid_otomatis` | `7` | (tidak dipakai lagi; fitur haid dihapus) |
 | `periode_penelitian` | `{"mulai":null,"selesai":null}` | Isi tanggal `YYYY-MM-DD` untuk membatasi pengingat & rekap |
 | `zona_waktu` | `"Asia/Jakarta"` | Zona **sekolah**: dipakai untuk jam sekolah guru dan untuk siswi yang zona HP-nya belum terbaca. Jam minum siswi mengikuti zona waktu HP masing-masing (WIB/WITA/WIT/luar negeri) |
 
