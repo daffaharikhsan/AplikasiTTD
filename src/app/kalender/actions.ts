@@ -16,7 +16,7 @@ export async function centangMinum(fd: FormData) {
   const hariIni = saatLokal(zonaSiswi(s, cfg.zonaWaktu)).tanggal;
   const tanggal = String(fd.get("tanggal") ?? hariIni);
   if (!valid(tanggal) || tanggal > hariIni || tanggal < tambahHari(hariIni, -BATAS_CENTANG_MUNDUR_HARI)) return;
-  if (!terjadwal(s, tanggal)) return;
+  if (!terjadwal({ mulai_tanggal: s.mulai_tanggal, hari_minum: cfg.hariMinum }, tanggal)) return;
   await supabaseAdmin()
     .from("konsumsi")
     .upsert({ siswi_id: s.id, tanggal }, { onConflict: "siswi_id,tanggal", ignoreDuplicates: true });

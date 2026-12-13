@@ -11,26 +11,26 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 
 | Siapa | Yang dilakukan |
 |---|---|
-| Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining Hb → pilih jam/hari minum → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
+| Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining (5L, teh & kopi; sekali saja) → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
 | Orang tua/wali | Menerima link dari siswi lewat WhatsApp → buka → "Aktifkan pengingat". Tanpa akun |
-| Guru | Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari (jadwal sebelum jam sekolah ikut ringkasan pertama) |
+| Guru | Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari, termasuk pengingat sebelum pulang |
 | Peneliti | Halaman `/peneliti`: statistik KPI, daftar guru + link undangan, tanda consent kertas, ekspor CSV |
 
-**Pengingat bertingkat** (dicek tiap 5 menit):
-1. Jam minum: siswi + ortu + guru
-2. +1 jam (anemia +30 menit) jika belum dicentang: siswi + ortu + guru, dengan nada lebih tegas
-3. Malam (19.00): hanya siswi
+**Pengingat bertingkat** pada hari minum (dicek tiap 5 menit, maksimal 3):
+1. 07.00: siswi + ortu + guru
+2. +30 menit jika belum dicentang: siswi + ortu + guru
+3. 30 menit sebelum pulang sekolah (bawaan 13.30) jika belum dicentang: siswi + guru
 
 Pengingat berhenti setelah siswi mencentang. Maksimal 2 pesan/hari per ortu (guru tidak dibatasi, tiap siswi hanya masuk sekali per tahap). Semua pengingat dikirim lewat push notification. WhatsApp hanya dipakai siswi/peneliti untuk membagikan link secara manual (tombol "Kirim link via WhatsApp").
 
-**Jadwal** (pedoman baru): tidak anemia dan belum diketahui = 1 tablet/minggu pada hari pilihan siswi. Anemia = harian. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
+**Jadwal** (PRD Perubahan Skrining dan Pengingat TTD, 13 Des 2026): seragam untuk semua siswi, 1 tablet seminggu sekali setiap Rabu (bisa diubah di `pengaturan`). Tidak ada isian Hb, diagnosis, atau kategori anemia; skrining 5L dan teh/kopi hanya deskriptif dan tidak memengaruhi jadwal. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
 
 ---
 
 ## Cara memasang (sekali saja)
 
 ### 1. Supabase
-1. Buka project Supabase → **SQL Editor** → New query → tempel isi [`supabase/migrations/0001_skema.sql`](supabase/migrations/0001_skema.sql) → **Run**.
+1. Buka project Supabase → **SQL Editor** → New query → jalankan berkas di [`supabase/migrations/`](supabase/migrations/) **berurutan** (0001, 0003, 0004, 0005, 0006; 0002 di langkah 4) → **Run**.
 2. Buka **Project Settings → API**, lalu catat `Project URL`, `anon public key`, dan `service_role key`.
 
 Tidak perlu mengubah pengaturan Auth: akun siswi dibuat server dalam keadaan sudah terkonfirmasi.
@@ -67,7 +67,7 @@ curl -X POST https://NAMA-APLIKASI.vercel.app/api/cron/pengingat -H "Authorizati
 ### 5. Uji coba
 1. Buka aplikasi di HP → daftar → selesaikan semua langkah.
 2. Menu **Pengingat** → **Kirim notifikasi uji**. Notifikasi harus muncul.
-3. Atur jam minum 5–10 menit dari sekarang, lalu tunggu pengingat datang.
+3. Untuk uji pengingat di luar Rabu 07.00, ubah sementara `hari_minum` dan `jam_minum` di tabel `pengaturan` ke 5–10 menit dari sekarang, tunggu pengingat datang, lalu kembalikan.
 4. Di iPhone, notifikasi hanya bekerja setelah aplikasi dibuka lewat Safari → Bagikan → **Tambahkan ke Layar Utama**.
 
 ---
@@ -78,12 +78,12 @@ Semua angka klinis dan aturan ada di tabel **`pengaturan`** (Supabase → Table 
 
 | Kunci | Bawaan | Keterangan |
 |---|---|---|
-| `batas_hb_anemia` | `12` | Hb < angka ini → kategori anemia. **Validasi dengan pembimbing** |
-| `dosis_anemia` | `"1 tablet TTD setiap hari"` | Teks dosis harian. **Validasi dengan tenaga kesehatan** |
-| `dosis_pencegahan` | `"1 tablet TTD"` | Teks dosis mingguan |
-| `jeda_tahap2_menit` | anemia 30, lainnya 60 | Jeda pengingat kedua |
-| `jam_tahap3` | `"19:00"` | Pengingat malam |
-| `hari_sekolah`, `jam_sekolah` | Sen–Jum, 07:00–14:00 | Guru hanya dikirimi di rentang ini |
+| `hari_minum` | `3` (Rabu) | Hari minum semua siswi (0 = Minggu … 6 = Sabtu) |
+| `jam_minum` | `"07:00"` | Pengingat pertama, menurut zona waktu HP siswi |
+| `jeda_pengingat2_menit` | `30` | Pengingat kedua setelah pengingat pertama |
+| `menit_pengingat3_sebelum_pulang` | `30` | Pengingat ketiga, sebelum `jam_sekolah.selesai` |
+| `dosis_pencegahan` | `"1 tablet TTD"` | Teks dosis |
+| `hari_sekolah`, `jam_sekolah` | Sen–Jum, 07:00–14:00 | Guru hanya dikirimi di rentang ini; `selesai` = jam pulang |
 | `maks_pesan_per_hari` | `2` | Per ortu (tidak berlaku untuk guru) |
 | `lama_haid_otomatis` | `7` | (tidak dipakai lagi; fitur haid dihapus) |
 | `periode_penelitian` | `{"mulai":null,"selesai":null}` | Isi tanggal `YYYY-MM-DD` untuk membatasi pengingat & rekap |
@@ -103,7 +103,7 @@ Data yang sama juga tersedia sebagai view `rekap_kepatuhan_harian` dan `rekap_ke
 ## Catatan & keterbatasan
 - Centang adalah laporan diri sendiri (self-report).
 - Siswi bisa mencentang jadwal yang terlewat sampai 6 hari ke belakang (jam centang tercatat, jadi bisa dibedakan saat analisis). Pembatalan centang hanya untuk hari ini.
-- Jika kategori siswi berubah (mis. setelah periksa Hb), rekap kepatuhan memakai kategori **terbaru** untuk seluruh periode. Riwayat skrining tetap tersimpan di tabel `skrining`.
+- Rekap kepatuhan memakai `hari_minum` yang berlaku sekarang untuk seluruh periode. Mengubah `hari_minum` di tengah penelitian mengubah rekap minggu-minggu sebelumnya.
 - Satu HP hanya bisa menerima push untuk satu peran. Jika siswi memakai HP orang tua, push terakhir yang diaktifkan yang berlaku.
 - Push notification bergantung pada browser. Beberapa HP Android (Xiaomi, Oppo, Vivo) perlu mengizinkan Chrome berjalan di latar belakang.
 

@@ -19,15 +19,14 @@ function useMenitSekarang() {
 }
 
 /**
- * Menampilkan kapan pengingat pertama berikutnya akan datang, dihitung dari jam HP,
- * agar siswi langsung tahu bila jadwal yang dipilih ternyata baru jatuh minggu depan.
+ * Menampilkan kapan pengingat pertama berikutnya akan datang, dihitung dari jam HP.
  */
-export function PengingatBerikutnya({ mingguan, hari, jam }: { mingguan: boolean; hari: number; jam: string }) {
+export function PengingatBerikutnya({ hari, jam }: { hari: number; jam: string }) {
   const menit = useMenitSekarang();
   if (menit === null || !/^\d{2}:\d{2}$/.test(jam)) return null;
 
   const [h, m] = jam.split(":").map(Number);
-  const mBulat = m - (m % 5); // sama dengan pembulatan di server
+  const mBulat = m - (m % 5); // pengingat dicek tiap 5 menit
   const sekarang = new Date(menit * 60_000);
   const menitHariIni = sekarang.getHours() * 60 + sekarang.getMinutes();
 
@@ -35,7 +34,7 @@ export function PengingatBerikutnya({ mingguan, hari, jam }: { mingguan: boolean
   let selisih = 0;
   for (let i = 0; i < 8; i++) {
     const d = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() + i);
-    if (mingguan && d.getDay() !== hari) continue;
+    if (d.getDay() !== hari) continue;
     if (i === 0 && h * 60 + mBulat <= menitHariIni) continue;
     tanggal = d;
     selisih = i;

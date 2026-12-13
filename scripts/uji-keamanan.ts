@@ -94,7 +94,7 @@ async function serangSupabase(korban: { id: string }, penyerang: { email: string
     ["log_notifikasi", { tanggal: "2026-01-01", tahap: 1, target: "siswi", kanal: "push", status: "terkirim" }],
   ];
   for (const [t, v] of percobaan) { const r = await anon.from(t).insert(v); if (!r.error) tulis.push(t); }
-  const up = await anon.from("pengaturan").update({ nilai: 99 }).eq("kunci", "batas_hb_anemia").select();
+  const up = await anon.from("pengaturan").update({ nilai: 99 }).eq("kunci", "maks_pesan_per_hari").select();
   if ((up.data?.length ?? 0) > 0) tulis.push("UPDATE pengaturan");
   const del = await anon.from("siswi").delete().eq("id", korban.id).select();
   if ((del.data?.length ?? 0) > 0) tulis.push("DELETE siswi");
@@ -118,12 +118,12 @@ async function serangSupabase(korban: { id: string }, penyerang: { email: string
   for (const t of ["penerima", "push_langganan", "log_notifikasi", "klaim_pengingat", "kunjungan_edukasi", ...VIEW]) { const r = await s.from(t).select("*").limit(3); if ((r.data?.length ?? 0) > 0) lintas.push(`${t} terbaca`); }
   catat(L, "Siswi yang login tidak bisa membaca data siswi lain / token ortu-guru", lintas.length === 0, lintas.join(", ") || "semua ditolak");
   const ubah: string[] = [];
-  const u1 = await s.from("siswi").update({ status: "anemia" }).eq("id", penyerang.id).select(); if ((u1.data?.length ?? 0) > 0) ubah.push("mengubah kategori sendiri");
+  const u1 = await s.from("siswi").update({ mulai_tanggal: "2020-01-01" }).eq("id", penyerang.id).select(); if ((u1.data?.length ?? 0) > 0) ubah.push("mengubah tanggal mulai jadwal sendiri");
   const u2 = await s.from("siswi").update({ consent_kertas_diterima: true }).eq("id", penyerang.id).select(); if ((u2.data?.length ?? 0) > 0) ubah.push("menandai consent sendiri");
   const u3 = await s.from("siswi").update({ nama: "dibajak" }).eq("id", korban.id).select(); if ((u3.data?.length ?? 0) > 0) ubah.push("mengubah siswi lain");
   const i1 = await s.from("konsumsi").insert({ siswi_id: penyerang.id, tanggal: "2020-01-01" }); if (!i1.error) ubah.push("centang tanggal bebas langsung ke DB");
   const i2 = await s.from("konsumsi").insert({ siswi_id: korban.id, tanggal: "2020-01-02" }); if (!i2.error) ubah.push("centang atas nama siswi lain");
-  const i3 = await s.from("skrining").insert({ siswi_id: penyerang.id, pernah_periksa_hb: true, diagnosis_anemia: "ya", status_hasil: "anemia" }); if (!i3.error) ubah.push("skrining palsu langsung ke DB");
+  const i3 = await s.from("skrining").insert({ siswi_id: penyerang.id, g_lesu: 2, teh_kopi_saat_makan: true }); if (!i3.error) ubah.push("skrining palsu langsung ke DB");
   const d1 = await s.from("periode_haid").delete().eq("siswi_id", korban.id).select(); if ((d1.data?.length ?? 0) > 0) ubah.push("hapus data siswi lain");
   catat(L, "Siswi yang login tidak bisa memalsukan/mengubah data langsung ke database", ubah.length === 0, ubah.join(", ") || "7 serangan ditolak (semua penulisan wajib lewat server)");
 }
@@ -146,7 +146,7 @@ async function bruteForcePin(email: string) {
 async function serangHttp(tokenKorban: string, penelitiCookie: string | null) {
   const L = "HTTP";
   // 3.1 Halaman siswi tanpa login
-  const halaman = ["/kalender", "/kalender/harian", "/kalender/mingguan", "/profil", "/pengingat", "/edukasi", "/edukasi/anemia", "/mulai", "/mulai/kontak", "/mulai/skrining", "/mulai/jadwal", "/mulai/aktifkan", "/mulai/cek-hb"];
+  const halaman = ["/kalender", "/profil", "/pengingat", "/edukasi", "/edukasi/anemia", "/mulai", "/mulai/kontak", "/mulai/skrining", "/mulai/aktifkan"];
   const r1 = await pool(6, halaman.map((p) => () => minta(p)));
   // Dialihkan lewat header 3xx, atau (karena loading.tsx men-stream respons) lewat pengalihan di dalam halaman
   const dialihkan = (r: Awaited<ReturnType<typeof minta>>) =>
@@ -264,11 +264,23 @@ async function cronSerentak() {
   const L = "Beban";
   const zona = "Asia/Jakarta";
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
-  const menit = Number(parts.hour) * 60 + Number(parts.minute);
-  const jam = Math.max(0, menit - 10) - (Math.max(0, menit - 10) % 5); // jatuh tempo 10 menit lalu (dalam jendela tahap 1)
-  const jamStr = `${String(Math.floor(jam / 60)).padStart(2, "0")}:${String(jam % 60).padStart(2, "0")}`;
   const tgl = `${parts.year}-${parts.month}-${parts.day}`;
-  const s = await buatSiswi(`${PENANDA} Cron`, { status: "anemia", jam_minum: jamStr, mulai_tanggal: tgl, zona_waktu: zona });
+  // Jadwal seragam (hari & jam dari pengaturan): uji hanya bermakna saat ada pengingat yang jatuh tempo
+  const cfg = Object.fromEntries(((await admin.from("pengaturan").select("kunci, nilai")).data ?? []).map((r) => [r.kunci, r.nilai]));
+  const { hariDari, jamKeMenit } = await import("../src/lib/waktu");
+  const { tahapJatuhTempo, waktuPengingat } = await import("../src/lib/tahap");
+  const w = waktuPengingat({
+    jamMinum: (cfg.jam_minum as string) ?? "07:00",
+    jedaPengingat2Menit: (cfg.jeda_pengingat2_menit as number) ?? 30,
+    menitPengingat3SebelumPulang: (cfg.menit_pengingat3_sebelum_pulang as number) ?? 30,
+    jamSekolah: (cfg.jam_sekolah as { selesai: string }) ?? { selesai: "14:00" },
+  });
+  const tahap = tahapJatuhTempo(w.t1, w.t2 - w.t1, w.t3, jamKeMenit(`${parts.hour}:${parts.minute}`));
+  if (hariDari(tgl) !== ((cfg.hari_minum as number) ?? 3) || !tahap) {
+    info("Uji cron serentak dilewati: sekarang bukan hari/jam pengingat (jalankan pada hari minum, mis. Rabu 07.00–09.00)");
+    return;
+  }
+  const s = await buatSiswi(`${PENANDA} Cron`, { mulai_tanggal: tgl, zona_waktu: zona });
   await buatPenerima("ortu", s.id);
   const r = await pool(25, Array.from({ length: 25 }, () => () => minta("/api/cron/pengingat", { method: "POST", headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } })));
   const ok = r.filter((x) => x.status === 200).length;
@@ -286,9 +298,9 @@ async function cronSerentak() {
   console.log(`Uji keamanan & ketahanan → aplikasi: ${TARGET}\n`);
   let sisa = -1;
   try {
-    const korban = await buatSiswi(XSS_NAMA, { status: "tidak_anemia", jam_minum: "07:00", hari_minum: 1, mulai_tanggal: "2026-01-05", zona_waktu: "Asia/Jakarta" });
-    await admin.from("skrining").insert({ siswi_id: korban.id, pernah_periksa_hb: true, kadar_hb: 13, diagnosis_anemia: "tidak", status_hasil: "tidak_anemia" });
-    await admin.from("konsumsi").insert({ siswi_id: korban.id, tanggal: "2026-01-05" });
+    const korban = await buatSiswi(XSS_NAMA, { mulai_tanggal: "2026-01-05", zona_waktu: "Asia/Jakarta" });
+    await admin.from("skrining").insert({ siswi_id: korban.id, g_lesu: 0, g_letih: 0, g_lemah: 0, g_lelah: 0, g_lalai: 0, teh_kopi_saat_makan: false });
+    await admin.from("konsumsi").insert({ siswi_id: korban.id, tanggal: "2026-01-07" });
     await admin.from("periode_haid").insert({ siswi_id: korban.id, mulai: "2026-01-10", selesai: "2026-01-14" });
     const ortu = await buatPenerima("ortu", korban.id);
     await buatSiswi(FORMULA_NAMA);

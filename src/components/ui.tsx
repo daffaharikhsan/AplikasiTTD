@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { IkonKembali, IkonTetes } from "@/components/ikon";
-import { LABEL_STATUS, WARNA_STATUS, type StatusJadwal } from "@/lib/jadwal";
 
 /** Kepala halaman onboarding: tombol kembali / logo + "Langkah x dari 4" + bar progres. */
 export function KepalaLangkah({ langkah, total = 4, kembali }: { langkah: number; total?: number; kembali?: string }) {
@@ -38,10 +37,6 @@ export function Logo({ besar = false }: { besar?: boolean }) {
       <IkonTetes size={besar ? 28 : 20} />
     </div>
   );
-}
-
-export function ChipStatus({ status, teks }: { status: StatusJadwal; teks?: string }) {
-  return <span className={`chip text-ink ${WARNA_STATUS[status]}`}>{teks ?? LABEL_STATUS[status]}</span>;
 }
 
 /** Wadah halaman onboarding: isi bisa digulir + tombol aksi menempel di bawah. */

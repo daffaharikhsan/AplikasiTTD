@@ -1,58 +1,55 @@
 import type { Metadata } from "next";
 import { siswiSiap } from "@/lib/siswi";
 import { ambilPengaturan } from "@/lib/pengaturan";
-import { jamKeMenit, menitKeJam } from "@/lib/waktu";
+import { menitKeJam, NAMA_HARI } from "@/lib/waktu";
 import { namaDepan, pesanSiswi, pesanOrtu } from "@/lib/pesan";
+import { waktuPengingat } from "@/lib/tahap";
 import { HalamanApp } from "@/components/nav-bawah";
-import { FormJadwal } from "@/components/form-jadwal";
 import { AktifkanNotifikasi } from "@/components/aktifkan-notifikasi";
+import { PengingatBerikutnya } from "@/components/pengingat-berikutnya";
 import { TombolUji } from "./tombol-uji";
 import { labelZona, zonaSiswi } from "@/lib/zona";
 
 export const metadata: Metadata = { title: "Pengingat" };
 
-export default async function Pengingat({ searchParams }: PageProps<"/pengingat">) {
+export default async function Pengingat() {
   const s = await siswiSiap();
   const cfg = await ambilPengaturan();
-  const tersimpan = (await searchParams).tersimpan === "1";
 
-  const t1 = jamKeMenit(s.jam_minum);
-  const jeda = cfg.jedaTahap2Menit[s.status] ?? 60;
-  const t2 = t1 + jeda;
-  const t3 = jamKeMenit(cfg.jamTahap3);
-  const p1 = pesanSiswi(s.status, 1);
-  const p2 = pesanSiswi(s.status, 2);
+  const { t1, t2, t3 } = waktuPengingat(cfg);
+  const p1 = pesanSiswi(1);
+  const p2 = pesanSiswi(2);
   const nama = namaDepan(s.nama);
   const zona = zonaSiswi(s, cfg.zonaWaktu);
+  const hari = NAMA_HARI[cfg.hariMinum];
 
   const langkah = [
-    { jam: menitKeJam(t1), judul: "Pengingat pertama", isi: `“${p1.judul}. ${p1.isi.split(".")[0]}.” + ke ortu & guru`, warna: "bg-berry" },
-    { jam: menitKeJam(t2), judul: "Lebih tegas", isi: `“${p2.judul}.” + pesan lanjutan ke ortu & guru`, warna: "bg-rose" },
-    ...(t3 > t2 ? [{ jam: menitKeJam(t3), judul: "Pengingat terakhir", isi: "Hanya ke kamu, tidak ke ortu/guru", warna: "bg-petal border-[1.5px] border-garis-3" }] : []),
+    { jam: menitKeJam(t1), judul: "Pengingat pertama", isi: `“${p1.judul}.” + ke ortu & guru`, warna: "bg-berry" },
+    { jam: menitKeJam(t2), judul: "Pengingat kedua", isi: `“${p2.judul}.” + ke ortu & guru`, warna: "bg-rose" },
+    ...(t3 > t2
+      ? [{ jam: menitKeJam(t3), judul: "Sebelum pulang sekolah", isi: "Pengingat terakhir, ke kamu & guru", warna: "bg-petal border-[1.5px] border-garis-3" }]
+      : []),
   ];
 
   return (
-    <HalamanApp aktif="pengingat" status={s.status} zona={s.zona_waktu}>
+    <HalamanApp aktif="pengingat" zona={s.zona_waktu}>
       <h1 className="font-judul text-[28px] font-normal">Pengingat</h1>
-
-      {tersimpan && (
-        <p role="status" className="rounded-2xl bg-mint px-4 py-3 text-sm font-semibold">Jadwal tersimpan.</p>
-      )}
 
       <AktifkanNotifikasi ringkas />
 
-      <p className="-mb-1.5 px-1 text-[13px] text-muted">
-        Jam mengikuti waktu di HP-mu: <b className="text-ink-2">{labelZona(zona)}</b> ({zona}). Kalau kamu pindah daerah,
-        jadwal ikut menyesuaikan.
+      <section className="kartu flex flex-col gap-1 rounded-[24px]">
+        <span className="text-[13px] font-bold tracking-[0.08em] text-muted uppercase">Jadwal minum TTD</span>
+        <b className="font-judul text-xl font-medium">
+          Setiap {hari}, pukul {menitKeJam(t1)}
+        </b>
+        <span className="text-sm text-ink-2">{cfg.dosisPencegahan} seminggu sekali, sama untuk semua siswi.</span>
+      </section>
+
+      <PengingatBerikutnya hari={cfg.hariMinum} jam={cfg.jamMinum} />
+
+      <p className="-mt-1.5 px-1 text-[13px] text-muted">
+        Jam mengikuti waktu di HP-mu: <b className="text-ink-2">{labelZona(zona)}</b> ({zona}).
       </p>
-      <FormJadwal
-        status={s.status}
-        jamAwal={s.jam_minum.slice(0, 5)}
-        hariAwal={s.hari_minum ?? 1}
-        jamSekolah={cfg.jamSekolah}
-        hariSekolah={cfg.hariSekolah}
-        dari="pengingat"
-      />
 
       <section className="flex flex-col gap-3 rounded-[24px] bg-white p-4">
         <b className="text-base">Kalau belum dicentang</b>
@@ -70,13 +67,11 @@ export default async function Pengingat({ searchParams }: PageProps<"/pengingat"
             </li>
           ))}
         </ol>
-        <span className="text-[13px] text-muted">
-          {s.status === "anemia" ? "Kategori anemia: pengingat kedua dikirim +30 menit." : `Pengingat kedua dikirim +${jeda} menit.`}
-        </span>
+        <span className="text-[13px] text-muted">Pengingat berhenti begitu kamu centang sudah minum.</span>
       </section>
 
       <section className="flex flex-col gap-2.5 rounded-[24px] bg-white p-4">
-        <b className="text-base">Contoh pesan untuk ortu &amp; guru</b>
+        <b className="text-base">Contoh pesan untuk ortu</b>
         {[{ p: pesanOrtu(nama, 1), j: menitKeJam(t1) }, { p: pesanOrtu(nama, 2), j: menitKeJam(t2) }].map(({ p, j }) => (
           <div key={j} className="max-w-[85%] self-start rounded-[18px_18px_18px_6px] bg-mint px-3.5 py-2.5 text-[15px] leading-snug">
             {p.isi}

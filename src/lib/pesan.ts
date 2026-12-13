@@ -1,32 +1,19 @@
 /**
  * Semua teks pengingat di satu tempat agar mudah direvisi bersama pembimbing.
- * Nada: singkat, peduli, tanpa menyalahkan (sesuai moodboard).
+ * Nada: singkat, peduli, tanpa menyalahkan (sesuai moodboard). Sama untuk semua siswi.
  */
-import type { StatusJadwal } from "@/lib/jadwal";
 
 export type Tahap = 1 | 2 | 3;
 export type IsiNotifikasi = { judul: string; isi: string };
 
-export function pesanSiswi(status: StatusJadwal, tahap: Tahap): IsiNotifikasi {
-  if (status === "anemia") {
-    if (tahap === 1)
-      return { judul: "Waktunya minum TTD", isi: "TTD adalah bagian dari pengobatanmu. Minum sekarang ya." };
-    if (tahap === 2)
-      return {
-        judul: "Kamu belum minum TTD hari ini",
-        isi: "Kalau terputus, Hb bisa tidak naik dan badan tetap mudah lelah. Yuk minum sekarang.",
-      };
-    return { judul: "Masih ada waktu hari ini", isi: "TTD hari ini belum dicentang. Minum sebelum tidur, lalu centang ya." };
-  }
-  const cekHb = status === "belum_diketahui" ? " Jangan lupa periksa Hb juga ya." : "";
-  if (tahap === 1)
-    return { judul: "Waktunya minum TTD", isi: "Sayangi tubuhmu, cuma butuh semenit." + cekHb };
+export function pesanSiswi(tahap: Tahap): IsiNotifikasi {
+  if (tahap === 1) return { judul: "Waktunya minum TTD", isi: "Sayangi tubuhmu, cuma butuh semenit." };
   if (tahap === 2)
-    return {
-      judul: "Kamu belum minum TTD hari ini",
-      isi: "Belum sempat? Masih ada waktu, yuk sekarang sebelum lupa lagi.",
-    };
-  return { judul: "Pengingat terakhir hari ini", isi: "TTD minggu ini belum dicentang. Minum sebelum tidur ya." };
+    return { judul: "Kamu belum minum TTD hari ini", isi: "Belum sempat? Yuk minum sekarang sebelum lupa." };
+  return {
+    judul: "Pengingat terakhir hari ini",
+    isi: "Sebentar lagi pulang sekolah dan TTD hari ini belum dicentang. Minum sekarang, lalu centang ya.",
+  };
 }
 
 export function pesanOrtu(namaPanggilan: string, tahap: Tahap): IsiNotifikasi {
@@ -39,7 +26,11 @@ export function pesanGuru(nama: string[], tahap: Tahap): IsiNotifikasi {
   const daftar = nama.length <= 4 ? nama.join(", ") : `${nama.slice(0, 4).join(", ")} +${nama.length - 4} lainnya`;
   if (tahap === 1)
     return { judul: "Pengingat TTD siswi", isi: `Sudah waktunya minum TTD: ${daftar}. Mohon diingatkan ya.` };
-  return { judul: "Siswi belum minum TTD", isi: `Belum minum TTD: ${daftar}. Mohon diingatkan.` };
+  if (tahap === 2) return { judul: "Siswi belum minum TTD", isi: `Belum minum TTD: ${daftar}. Mohon diingatkan.` };
+  return {
+    judul: "Sebelum pulang: siswi belum minum TTD",
+    isi: `Masih belum minum TTD: ${daftar}. Mohon diingatkan sebelum pulang.`,
+  };
 }
 
 /** Nama panggilan = kata pertama nama lengkap. */
@@ -57,6 +48,6 @@ export function teksUndanganGuru(namaGuru: string | null, jumlah: number, link: 
   return (
     `Yth. ${namaGuru || "Bapak/Ibu Guru"}, terima kasih telah mendukung penelitian pengingat Tablet Tambah Darah (TTD). ` +
     `Saat ini ${jumlah} siswi mencantumkan Bapak/Ibu sebagai guru pengingat. ` +
-    `Buka link berikut sekali lalu tekan "Aktifkan pengingat" untuk menerima ringkasan di jam minum TTD:\n${link}`
+    `Buka link berikut sekali lalu tekan "Aktifkan pengingat" untuk menerima ringkasan di hari minum TTD:\n${link}`
   );
 }

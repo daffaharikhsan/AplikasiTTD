@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { siswiLogin } from "@/lib/siswi";
-import { ambilPengaturan } from "@/lib/pengaturan";
 import { FormSkrining } from "./form";
 
-export const metadata: Metadata = { title: "Skrining anemia" };
+export const metadata: Metadata = { title: "Skrining" };
 
-export default async function HalamanSkrining({ searchParams }: PageProps<"/mulai/skrining">) {
+/** Skrining diisi sekali saja (tidak ada pelacakan berulang). */
+export default async function HalamanSkrining() {
   const s = await siswiLogin();
-  const cfg = await ambilPengaturan();
-  const ulang = Boolean(s.status) || (await searchParams).ulang === "1";
-  return <FormSkrining batasHb={cfg.batasHbAnemia} ulang={ulang} />;
+  if (s.mulai_tanggal) redirect("/kalender");
+  return <FormSkrining />;
 }

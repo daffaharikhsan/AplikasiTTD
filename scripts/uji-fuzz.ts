@@ -2,12 +2,12 @@
  * Fuzz test logika inti: puluhan ribu kombinasi acak (seed tetap → bisa diulang).
  * Jalankan: npm run uji-fuzz   (tanpa database / jaringan)
  */
-import { tentukanStatus, terjadwal, hitungKepatuhan, jadwalBerikutnya, type StatusJadwal, type Diagnosis } from "../src/lib/jadwal";
+import { terjadwal, hitungKepatuhan, jadwalBerikutnya } from "../src/lib/jadwal";
 import { saatLokal, hariDari, tambahHari, selisihHari, jamKeMenit, menitKeJam, formatTanggalPanjang } from "../src/lib/waktu";
 import { normalisasiNomor, tampilNomor } from "../src/lib/telepon";
 import { zonaValid, zonaSiswi, labelZona } from "../src/lib/zona";
 import { pesanSiswi, pesanOrtu, pesanGuru, namaDepan, teksUndanganOrtu } from "../src/lib/pesan";
-import { pesanSkor5L, GEJALA_5L, POLA_MAKAN } from "../src/lib/skrining";
+import { GEJALA_5L, POLA_MAKAN } from "../src/lib/skrining";
 import { tahapJatuhTempo, TOLERANSI_MENIT } from "../src/lib/tahap";
 
 // ---------- PRNG deterministik ----------
@@ -25,8 +25,6 @@ const tanggalAcak = () => tambahHari("2020-01-01", int(0, 365 * 12)); // 2020–
 const ZONA = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Pontianak", "Asia/Kathmandu", "Asia/Kolkata",
   "Pacific/Kiritimati", "Pacific/Pago_Pago", "Pacific/Chatham", "Australia/Lord_Howe", "Europe/London",
   "America/New_York", "America/St_Johns", "Asia/Tokyo", "UTC", "Africa/Cairo", "America/Sao_Paulo"];
-const STATUS: StatusJadwal[] = ["anemia", "tidak_anemia", "belum_diketahui"];
-const DIAG: Diagnosis[] = ["ya", "tidak", "tidak_tahu"];
 
 // ---------- Kerangka properti ----------
 type Hasil = { nama: string; kasus: number; gagal: number; contoh: string[] };
@@ -99,33 +97,25 @@ properti("normalisasiNomor menolak nomor bukan HP Indonesia", 2000, () => {
   if (normalisasiNomor(s) !== null) return `${s} diterima → ${normalisasiNomor(s)}`;
 });
 
-// ---------- Kategori jadwal (Hb) ----------
-properti("tentukanStatus: total & sesuai aturan untuk semua kombinasi", 20000, () => {
-  const pernah = acak() < 0.6;
-  const kadar = pilih([null, NaN, Infinity, -1, 0, 11.9, 11.99, 12, 12.01, int(30, 200) / 10]);
-  const diagnosis = pilih(DIAG);
-  const batas = pilih([11, 12, 12.5]);
-  const s = tentukanStatus({ pernahPeriksa: pernah, kadarHb: kadar, diagnosis, batasHb: batas });
-  if (!STATUS.includes(s)) return `status ${s}`;
-  const adaHb = pernah && kadar !== null && !Number.isNaN(kadar);
-  const harap: StatusJadwal = adaHb ? (kadar! < batas ? "anemia" : "tidak_anemia") : diagnosis === "ya" ? "anemia" : "belum_diketahui";
-  if (s !== harap) return `pernah=${pernah} Hb=${kadar} diag=${diagnosis} batas=${batas} → ${s}, harap ${harap}`;
-});
-
-// ---------- Jadwal & kepatuhan ----------
-const siswiAcak = () => ({ status: pilih(STATUS), hari_minum: acak() < 0.1 ? null : int(0, 6), mulai_tanggal: tanggalAcak() });
-properti("terjadwal: mingguan tepat 1x per 7 hari, harian setiap hari, tidak sebelum mulai", 10000, () => {
+// ---------- Jadwal & kepatuhan (seragam: 1 hari per minggu) ----------
+const siswiAcak = () => ({ hari_minum: int(0, 6), mulai_tanggal: acak() < 0.05 ? null : tanggalAcak() });
+properti("terjadwal: tepat 1x per 7 hari, tidak sebelum mulai, tidak ada jadwal sebelum skrining", 10000, () => {
   const s = siswiAcak();
-  const awal = tambahHari(s.mulai_tanggal, int(-10, 30));
+  const awal = tambahHari(s.mulai_tanggal ?? "2026-01-01", int(-10, 30));
   let n = 0;
-  for (let i = 0; i < 7; i++) { const t = tambahHari(awal, i); if (terjadwal(s, t)) { n++; if (t < s.mulai_tanggal) return `terjadwal sebelum mulai ${t} < ${s.mulai_tanggal}`; } }
-  const semuaSetelahMulai = awal >= s.mulai_tanggal;
-  if (semuaSetelahMulai && s.status === "anemia" && n !== 7) return `anemia ${n}/7`;
-  if (semuaSetelahMulai && s.status !== "anemia" && s.hari_minum !== null && n !== 1) return `mingguan ${n}/7`;
-  if (s.status !== "anemia" && s.hari_minum === null && n !== 0) return `tanpa hari_minum tetap terjadwal`;
+  for (let i = 0; i < 7; i++) {
+    const t = tambahHari(awal, i);
+    if (terjadwal(s, t)) {
+      n++;
+      if (!s.mulai_tanggal) return `terjadwal tanpa mulai_tanggal`;
+      if (t < s.mulai_tanggal) return `terjadwal sebelum mulai ${t} < ${s.mulai_tanggal}`;
+      if (hariDari(t) !== s.hari_minum) return `terjadwal di hari ${hariDari(t)} ≠ ${s.hari_minum}`;
+    }
+  }
+  if (s.mulai_tanggal && awal >= s.mulai_tanggal && n !== 1) return `mingguan ${n}/7`;
 });
 properti("hitungKepatuhan: 0 ≤ diminum ≤ jadwal, persen benar, centang di luar jadwal diabaikan", 10000, () => {
-  const s = siswiAcak();
+  const s = { ...siswiAcak(), mulai_tanggal: tanggalAcak() };
   const hariIni = tambahHari(s.mulai_tanggal, int(-5, 60));
   const diminum = new Set<string>();
   for (let i = 0; i < int(0, 40); i++) diminum.add(tambahHari(s.mulai_tanggal, int(-10, 70)));
@@ -133,25 +123,25 @@ properti("hitungKepatuhan: 0 ≤ diminum ≤ jadwal, persen benar, centang di lu
   if (k.diminum < 0 || k.diminum > k.jadwal) return `diminum ${k.diminum} > jadwal ${k.jadwal}`;
   if ((k.jadwal === 0) !== (k.persen === null)) return `persen ${k.persen} untuk jadwal ${k.jadwal}`;
   if (k.persen !== null && (k.persen < 0 || k.persen > 100)) return `persen ${k.persen}`;
-  // centang di hari bukan jadwal tidak menambah
   const tanpaLuar = new Set([...diminum].filter((t) => terjadwal(s, t)));
   const k2 = hitungKepatuhan(s, tanpaLuar, hariIni);
   const k1 = hitungKepatuhan(s, diminum, hariIni);
   if (k1.diminum !== k2.diminum || k1.jadwal !== k2.jadwal) return `centang luar jadwal ikut terhitung`;
 });
-properti("hitungKepatuhan: hari ini yang belum dicentang tidak dihitung terlewat", 5000, () => {
-  const s = { ...siswiAcak(), status: "anemia" as StatusJadwal };
-  const hariIni = tambahHari(s.mulai_tanggal, int(0, 30));
+properti("hitungKepatuhan: hari jadwal yang belum dicentang tidak dihitung terlewat", 5000, () => {
+  const mulai = tanggalAcak();
+  const hariIni = tambahHari(mulai, int(0, 30));
+  const s = { hari_minum: hariDari(hariIni), mulai_tanggal: mulai };
   const a = hitungKepatuhan(s, new Set(), hariIni);
   const b = hitungKepatuhan(s, new Set([hariIni]), hariIni);
   if (b.jadwal !== a.jadwal + 1 || b.diminum !== 1) return `${JSON.stringify(a)} vs ${JSON.stringify(b)}`;
 });
 properti("jadwalBerikutnya: selalu hari jadwal ≥ dari, maksimal 7 hari", 10000, () => {
-  const s = siswiAcak();
+  const s = { ...siswiAcak(), mulai_tanggal: tanggalAcak() };
   const dari = tambahHari(s.mulai_tanggal, int(-3, 40));
   const j = jadwalBerikutnya(s, dari);
   if (j === null) {
-    if (s.status === "anemia" || s.hari_minum !== null) if (selisihHari(dari, s.mulai_tanggal) <= 0) return `null padahal ada jadwal dari ${dari}`;
+    if (selisihHari(dari, s.mulai_tanggal) <= 0) return `null padahal ada jadwal dari ${dari}`;
     return;
   }
   if (j < dari || selisihHari(dari, j) > 7 || !terjadwal(s, j)) return `${dari} → ${j}`;
@@ -189,16 +179,16 @@ properti("simulasi cron 5 menit: tiap tahap terkirim ≤ 1x, urut 1→2→3, tah
   temuan.push(`Pengingat kedua tidak terkirim bila jatuhnya lewat tengah malam: ${tanpaTahap2.join("; ")}.`);
   let tanpa3 = 0;
   for (let jam = 0; jam < 1440; jam += 5) { let ada3 = false; for (let m = 0; m < 1440; m += 5) if (tahapJatuhTempo(jam, 60, 19 * 60, m) === 3) ada3 = true; if (!ada3) tanpa3++; }
-  temuan.push(`Pengingat malam (19.00) tidak dikirim untuk ${tanpa3} dari 288 kemungkinan jam minum (jadwal yang pengingat keduanya ≥ 19.00) — sesuai rancangan.`);
+  temuan.push(`Pengingat ketiga (contoh 19.00) tidak dikirim untuk ${tanpa3} dari 288 kemungkinan jam minum (yang pengingat keduanya ≥ jam itu) — sesuai rancangan. Dengan pengaturan bawaan (07.00, +30, 13.30) ketiganya terkirim.`);
 }
 
 // ---------- Teks pesan ----------
 properti("semua kombinasi teks pesan tidak kosong & tanpa 'undefined'", 3000, () => {
   const nama = pilih(["Ani", "  Siti  Aminah ", "", "<b>Rina</b>", "Dewi 😊", "A".repeat(200), "O'Neil", "=SUM(A1)"]);
   const teks = [
-    pesanSiswi(pilih(STATUS), pilih([1, 2, 3] as const)),
+    pesanSiswi(pilih([1, 2, 3] as const)),
     pesanOrtu(namaDepan(nama), pilih([1, 2, 3] as const)),
-    pesanGuru(Array.from({ length: int(1, 40) }, () => namaDepan(nama) || "?"), pilih([1, 2] as const)),
+    pesanGuru(Array.from({ length: int(1, 40) }, () => namaDepan(nama) || "?"), pilih([1, 2, 3] as const)),
   ];
   for (const t of teks) if (!t.judul || !t.isi || /undefined|null|NaN/.test(t.judul + t.isi)) return JSON.stringify(t).slice(0, 120);
   const u = teksUndanganOrtu(nama, "https://contoh.app/o/abc");
@@ -210,8 +200,7 @@ properti("pesanGuru meringkas daftar panjang (≤ 4 nama + 'lainnya')", 2000, ()
   if (n > 4 && !p.isi.includes(`+${n - 4} lainnya`)) return `n=${n}: ${p.isi.slice(0, 80)}`;
   if (p.isi.length > 300) return `terlalu panjang (${p.isi.length})`;
 });
-properti("skor 5L 0–10 selalu punya pesan, pertanyaan skrining lengkap", 11, (skor) => {
-  if (!pesanSkor5L(skor)) return `skor ${skor}`;
+properti("pertanyaan skrining lengkap", 1, () => {
   if (GEJALA_5L.length !== 5 || new Set(GEJALA_5L.map((g) => g.kolom)).size !== 5) return "5L tidak 5 unik";
   if (POLA_MAKAN.some((q) => q.opsi.length < 2)) return "opsi pola makan < 2";
 });

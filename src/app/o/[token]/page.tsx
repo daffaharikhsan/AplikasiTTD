@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { ambilPengaturan } from "@/lib/pengaturan";
 import { saatLokal, jamKeMenit, menitKeJam, formatTanggalPanjang, tambahHari, NAMA_HARI } from "@/lib/waktu";
-import { terjadwal, jadwalBerikutnya, type StatusJadwal } from "@/lib/jadwal";
+import { terjadwal, jadwalBerikutnya } from "@/lib/jadwal";
 import { namaDepan } from "@/lib/pesan";
 import { zonaSiswi } from "@/lib/zona";
 import { AktifkanNotifikasi } from "@/components/aktifkan-notifikasi";
@@ -25,9 +25,6 @@ type SiswiRingkas = {
   id: string;
   nama: string;
   kelas: string;
-  status: StatusJadwal | null;
-  jam_minum: string | null;
-  hari_minum: number | null;
   mulai_tanggal: string | null;
   zona_waktu: string | null;
 };
@@ -66,7 +63,7 @@ export default async function HalamanPenerima({ params }: PageProps<"/o/[token]"
   const db = supabaseAdmin();
   const { data: relasi } = await db
     .from("siswi_penerima")
-    .select("siswi:siswi_id (id, nama, kelas, status, jam_minum, hari_minum, mulai_tanggal, zona_waktu)")
+    .select("siswi:siswi_id (id, nama, kelas, mulai_tanggal, zona_waktu)")
     .eq("penerima_id", p.id);
   const daftar = (relasi ?? [])
     .map((r) => r.siswi as unknown as SiswiRingkas | null)
@@ -79,21 +76,22 @@ export default async function HalamanPenerima({ params }: PageProps<"/o/[token]"
   const sudah = new Set((konsumsi ?? []).map((k) => `${k.siswi_id}:${k.tanggal}`));
 
   const guru = p.peran === "guru";
+  const jam = menitKeJam(jamKeMenit(cfg.jamMinum));
   const baris = daftar
     .map((s) => {
       const hariIni = saatLokal(zonaSiswi(s, cfg.zonaWaktu)).tanggal;
-      const siap = s.status && s.jam_minum && s.mulai_tanggal;
-      const hariIniJadwal = siap ? terjadwal(s as Required<SiswiRingkas> & { status: StatusJadwal }, hariIni) : false;
+      const j = { mulai_tanggal: s.mulai_tanggal, hari_minum: cfg.hariMinum };
+      const siap = Boolean(s.mulai_tanggal);
+      const hariIniJadwal = terjadwal(j, hariIni);
       const minum = sudah.has(`${s.id}:${hariIni}`);
-      const berikut = siap ? jadwalBerikutnya(s as SiswiRingkas & { status: StatusJadwal }, tambahHari(hariIni, 1)) : null;
-      const jam = s.jam_minum ? menitKeJam(jamKeMenit(s.jam_minum)) : null;
+      const berikut = siap ? jadwalBerikutnya(j, tambahHari(hariIni, 1)) : null;
       // 7 hari terakhir (untuk ortu)
       const riwayat = siap
         ? Array.from({ length: 7 }, (_, i) => tambahHari(hariIni, i - 6))
-            .filter((t) => terjadwal(s as SiswiRingkas & { status: StatusJadwal }, t))
+            .filter((t) => terjadwal(j, t))
             .map((t) => ({ t, ok: sudah.has(`${s.id}:${t}`) }))
         : [];
-      return { s, siap, hariIniJadwal, minum, berikut, jam, riwayat, hariIni };
+      return { s, siap, hariIniJadwal, minum, berikut, riwayat, hariIni };
     })
     .sort((a, b) => Number(a.minum) - Number(b.minum) || a.s.kelas.localeCompare(b.s.kelas));
 
@@ -111,7 +109,7 @@ export default async function HalamanPenerima({ params }: PageProps<"/o/[token]"
         <h1 className="font-judul text-[27px] leading-tight font-normal">{sapaan}</h1>
         <p className="text-[15px] leading-normal text-ink-2">
           {guru
-            ? "Terima kasih ikut mengingatkan siswi minum Tablet Tambah Darah (TTD). Ringkasan dikirim di jam minum, hanya pada jam sekolah."
+            ? "Terima kasih ikut mengingatkan siswi minum Tablet Tambah Darah (TTD). Ringkasan dikirim pada hari minum TTD, hanya pada jam sekolah."
             : `Terima kasih ikut mengingatkan ${daftar.map((s) => namaDepan(s.nama)).join(" & ") || "anak Anda"} minum Tablet Tambah Darah (TTD).`}
         </p>
       </div>
@@ -133,14 +131,14 @@ export default async function HalamanPenerima({ params }: PageProps<"/o/[token]"
         <b className="text-base">{guru ? `Siswi (${daftar.length})` : "Hari ini"}</b>
         {baris.length === 0 && <p className="text-sm text-muted">Belum ada siswi yang terhubung.</p>}
         <ul className="flex flex-col gap-2">
-          {baris.map(({ s, siap, hariIniJadwal, minum, berikut, jam, riwayat, hariIni }) => (
+          {baris.map(({ s, siap, hariIniJadwal, minum, berikut, riwayat, hariIni }) => (
             <li key={s.id} className="flex flex-col gap-2 rounded-[18px] bg-blush p-3">
               <div className="flex items-center gap-3">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <b className="truncate text-[15px]">{guru ? `${namaDepan(s.nama)} · ${s.kelas}` : s.nama}</b>
                   <span className="text-[13px] text-muted">
                     {!siap
-                      ? "Belum selesai mengatur jadwal"
+                      ? "Belum selesai mendaftar"
                       : hariIniJadwal
                         ? `Jadwal hari ini · ${jam}`
                         : berikut

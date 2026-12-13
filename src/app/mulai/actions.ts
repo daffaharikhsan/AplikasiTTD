@@ -5,9 +5,8 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { siswiLogin, langkahBerikutnya, URL_LANGKAH } from "@/lib/siswi";
 import { normalisasiNomor } from "@/lib/telepon";
 import { ambilPengaturan } from "@/lib/pengaturan";
-import { tentukanStatus, type Diagnosis } from "@/lib/jadwal";
 import { saatLokal } from "@/lib/waktu";
-import { zonaSiswi, zonaValid } from "@/lib/zona";
+import { zonaSiswi } from "@/lib/zona";
 import { GEJALA_5L, KOLOM_BOOLEAN, POLA_MAKAN } from "@/lib/skrining";
 
 export type HasilForm = { galat?: string } | undefined;
@@ -62,91 +61,33 @@ export async function simpanKontak(_: HasilForm, fd: FormData): Promise<HasilFor
 
 export async function simpanSkrining(_: HasilForm, fd: FormData): Promise<HasilForm> {
   const s = await siswiLogin();
-  const cfg = await ambilPengaturan();
-  const periksa = ambil(fd, "periksa");
-  const diagnosis = ambil(fd, "diagnosis") as Diagnosis;
-  if (!["pernah", "belum"].includes(periksa)) return { galat: "Jawab dulu: pernah periksa Hb atau belum?" };
-  if (!["ya", "tidak", "tidak_tahu"].includes(diagnosis)) return { galat: "Jawab dulu pertanyaan diagnosis anemia." };
+  if (s.mulai_tanggal) redirect("/kalender"); // skrining hanya sekali
 
-  const pernah = periksa === "pernah";
-  let kadar: number | null = null;
-  if (pernah) {
-    const raw = ambil(fd, "kadar_hb").replace(",", ".");
-    if (raw) {
-      kadar = Number(raw);
-      if (!Number.isFinite(kadar) || kadar < 3 || kadar > 20) return { galat: "Kadar Hb sepertinya belum benar (biasanya 8–16 g/dL)." };
-    }
-  }
-  // Status HANYA dari riwayat Hb/diagnosis; 5L & pola makan tidak memengaruhinya (PRD Draf 3)
-  const status = tentukanStatus({ pernahPeriksa: pernah, kadarHb: kadar, diagnosis, batasHb: cfg.batasHbAnemia });
-
-  const tambahan: Record<string, number | string | boolean> = {};
+  // Jawaban per butir disimpan apa adanya (deskriptif), tidak memengaruhi jadwal
+  const jawaban: Record<string, number | string | boolean> = {};
   for (const g of GEJALA_5L) {
     const v = ambil(fd, g.kolom);
-    if (!["0", "1", "2"].includes(v)) return { galat: `Jawab dulu pertanyaan gejala "${g.nama}".` };
-    tambahan[g.kolom] = Number(v);
+    if (!["0", "1", "2"].includes(v)) return { galat: `Jawab dulu pertanyaan "${g.nama}".` };
+    jawaban[g.kolom] = Number(v);
   }
   for (const q of POLA_MAKAN) {
     const v = ambil(fd, q.kolom);
-    if (!q.opsi.some((o) => o.nilai === v)) return { galat: "Jawab dulu semua pertanyaan kebiasaan makan." };
-    tambahan[q.kolom] = KOLOM_BOOLEAN.has(q.kolom) ? v === "ya" : v;
+    if (!q.opsi.some((o) => o.nilai === v)) return { galat: "Jawab dulu semua pertanyaan kebiasaan minum." };
+    jawaban[q.kolom] = KOLOM_BOOLEAN.has(q.kolom) ? v === "ya" : v;
   }
 
   const db = supabaseAdmin();
-  const { error } = await db.from("skrining").insert({
-    siswi_id: s.id,
-    pernah_periksa_hb: pernah,
-    kadar_hb: kadar,
-    diagnosis_anemia: diagnosis,
-    status_hasil: status,
-    ...tambahan,
-  });
+  const { error } = await db.from("skrining").insert({ siswi_id: s.id, ...jawaban });
   if (error) return { galat: "Gagal menyimpan: " + error.message };
-  await db.from("siswi").update({ status, updated_at: new Date().toISOString() }).eq("id", s.id);
 
-  if (status === "belum_diketahui") redirect("/mulai/cek-hb");
-  const berikut = langkahBerikutnya({ ...s, status });
-  redirect(berikut === "selesai" ? "/kalender?skrining=1" : URL_LANGKAH[berikut]);
-}
-
-export async function simpanJadwal(_: HasilForm, fd: FormData): Promise<HasilForm> {
-  const s = await siswiLogin();
-  if (!s.status) redirect("/mulai/skrining");
-  const jam = ambil(fd, "jam");
-  if (!/^\d{2}:\d{2}$/.test(jam)) return { galat: "Pilih jam minum TTD." };
-  const [h, m] = jam.split(":").map(Number);
-  if (h > 23 || m > 59) return { galat: "Jam tidak valid." };
-  // Pengingat dicek tiap 5 menit → bulatkan ke 5 menit terdekat ke bawah
-  const jamBulat = `${String(h).padStart(2, "0")}:${String(m - (m % 5)).padStart(2, "0")}`;
-
-  let hari: number | null = s.hari_minum;
-  if (s.status !== "anemia") {
-    const raw = ambil(fd, "hari");
-    if (raw === "" || !/^[0-6]$/.test(raw)) return { galat: "Pilih hari minum TTD tiap minggu." };
-    hari = Number(raw);
-  } else if (fd.has("hari") && /^[0-6]$/.test(ambil(fd, "hari"))) {
-    hari = Number(ambil(fd, "hari"));
-  }
-
+  // Jadwal seragam (hari & jam dari pengaturan) mulai dihitung hari ini
   const cfg = await ambilPengaturan();
-  // Jam minum diartikan menurut zona waktu HP siswi saat menyimpan
-  const zonaHp = ambil(fd, "zona");
-  const zona = zonaValid(zonaHp) ? zonaHp : zonaSiswi(s, cfg.zonaWaktu);
-  const update: Record<string, unknown> = {
-    jam_minum: jamBulat,
-    hari_minum: hari,
-    zona_waktu: zona,
-    updated_at: new Date().toISOString(),
-  };
-  const hariIni = saatLokal(zona).tanggal;
-  if (!s.mulai_tanggal) update.mulai_tanggal = hariIni;
-  const db = supabaseAdmin();
-  const { error } = await db.from("siswi").update(update).eq("id", s.id);
-  if (error) return { galat: "Gagal menyimpan: " + error.message };
-  // Jadwal diganti → pengingat hari ini mengikuti jam yang baru (batas 2 pesan/hari ortu tetap berlaku;
-  // guru dikirimi ulang karena log guru sebelum updated_at diabaikan)
-  await db.from("klaim_pengingat").delete().eq("siswi_id", s.id).eq("tanggal", hariIni);
+  const hariIni = saatLokal(zonaSiswi(s, cfg.zonaWaktu)).tanggal;
+  const { error: e2 } = await db
+    .from("siswi")
+    .update({ mulai_tanggal: hariIni, updated_at: new Date().toISOString() })
+    .eq("id", s.id);
+  if (e2) return { galat: "Gagal menyimpan: " + e2.message };
 
-  if (fd.get("dari") === "pengingat") redirect("/pengingat?tersimpan=1");
   redirect("/mulai/aktifkan");
 }

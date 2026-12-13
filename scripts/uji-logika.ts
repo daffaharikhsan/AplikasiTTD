@@ -3,17 +3,11 @@
  * Jalankan: npx tsx scripts/uji-logika.ts
  */
 import assert from "node:assert/strict";
-import { tentukanStatus, terjadwal, hitungKepatuhan, jadwalBerikutnya } from "../src/lib/jadwal";
+import { terjadwal, hitungKepatuhan, jadwalBerikutnya } from "../src/lib/jadwal";
+import { waktuPengingat, tahapJatuhTempo } from "../src/lib/tahap";
 import { saatLokal, hariDari, tambahHari, formatTanggalPanjang } from "../src/lib/waktu";
 import { normalisasiNomor, tampilNomor } from "../src/lib/telepon";
 import { zonaValid, zonaSiswi, labelZona } from "../src/lib/zona";
-
-// Status (kategori jadwal)
-assert.equal(tentukanStatus({ pernahPeriksa: true, kadarHb: 11.5, diagnosis: "tidak", batasHb: 12 }), "anemia");
-assert.equal(tentukanStatus({ pernahPeriksa: true, kadarHb: 12, diagnosis: "ya", batasHb: 12 }), "tidak_anemia");
-assert.equal(tentukanStatus({ pernahPeriksa: true, kadarHb: null, diagnosis: "ya", batasHb: 12 }), "anemia");
-assert.equal(tentukanStatus({ pernahPeriksa: true, kadarHb: null, diagnosis: "tidak", batasHb: 12 }), "belum_diketahui");
-assert.equal(tentukanStatus({ pernahPeriksa: false, kadarHb: null, diagnosis: "tidak_tahu", batasHb: 12 }), "belum_diketahui");
 
 // Tanggal
 assert.equal(hariDari("2026-11-14"), 6); // Sabtu
@@ -23,7 +17,7 @@ const wib = saatLokal("Asia/Jakarta", new Date("2026-11-14T17:30:00Z")); // 00:3
 assert.deepEqual(wib, { tanggal: "2026-11-15", menit: 30, hari: 0 });
 
 // Jadwal mingguan (Senin) mulai Rabu 11 Nov
-const mingguan = { status: "tidak_anemia" as const, hari_minum: 1, mulai_tanggal: "2026-11-11" };
+const mingguan = { hari_minum: 1, mulai_tanggal: "2026-11-11" };
 assert.equal(terjadwal(mingguan, "2026-11-09"), false); // sebelum mulai
 assert.equal(terjadwal(mingguan, "2026-11-16"), true);
 assert.equal(terjadwal(mingguan, "2026-11-17"), false);
@@ -37,10 +31,20 @@ assert.deepEqual(k, { jadwal: 2, diminum: 2, persen: 100 });
 k = hitungKepatuhan(mingguan, new Set([]), "2026-11-24");
 assert.deepEqual(k, { jadwal: 2, diminum: 0, persen: 0 });
 
-// Harian (anemia)
-const harian = { status: "anemia" as const, hari_minum: null, mulai_tanggal: "2026-11-10" };
-k = hitungKepatuhan(harian, new Set(["2026-11-10", "2026-11-11", "2026-11-13"]), "2026-11-14");
-assert.deepEqual(k, { jadwal: 4, diminum: 3, persen: 75 });
+// Jadwal seragam Rabu: centang di hari lain diabaikan
+const rabu = { hari_minum: 3, mulai_tanggal: "2026-11-10" };
+k = hitungKepatuhan(rabu, new Set(["2026-11-10", "2026-11-11", "2026-11-13"]), "2026-11-19");
+assert.deepEqual(k, { jadwal: 2, diminum: 1, persen: 50 });
+assert.equal(terjadwal({ hari_minum: 3, mulai_tanggal: null }, "2026-11-11"), false); // belum skrining
+
+// Pengingat: 07.00, 07.30, dan 30 menit sebelum pulang (14.00 → 13.30)
+const w = waktuPengingat({ jamMinum: "07:00", jedaPengingat2Menit: 30, menitPengingat3SebelumPulang: 30, jamSekolah: { selesai: "14:00" } });
+assert.deepEqual(w, { t1: 420, t2: 450, t3: 810 });
+assert.equal(tahapJatuhTempo(w.t1, 30, w.t3, 419), null);
+assert.equal(tahapJatuhTempo(w.t1, 30, w.t3, 420), 1);
+assert.equal(tahapJatuhTempo(w.t1, 30, w.t3, 450), 2);
+assert.equal(tahapJatuhTempo(w.t1, 30, w.t3, 600), null); // di antara tahap 2 dan 3
+assert.equal(tahapJatuhTempo(w.t1, 30, w.t3, 810), 3);
 
 // Nomor WA
 assert.equal(normalisasiNomor("0812-3456-7890"), "6281234567890");

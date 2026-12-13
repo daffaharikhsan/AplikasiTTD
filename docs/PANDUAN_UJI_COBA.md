@@ -16,10 +16,9 @@ Data login tidak ditulis di file ini karena repo bersifat publik. Semua kredensi
 | Nomor WhatsApp | ada di `.env.local` → `UJI_SISWI_NO_WA` |
 | PIN | ada di `.env.local` → `UJI_SISWI_PIN` |
 | Nama | Siswi UJI COBA · XI IPA 1 · SMA Uji Coba |
-| Kategori jadwal | Tidak anemia (Hb 12,8) → jadwal **mingguan** |
 | Usia | 16 tahun |
-| Skrining tambahan | Skor gejala 5L 3/10, pola makan sudah terisi |
-| Jadwal awal | Setiap **Senin** jam **07.00** |
+| Skrining | 5L dan teh/kopi sudah terisi |
+| Jadwal | Sama untuk semua siswi: setiap **Rabu** jam **07.00** |
 
 Akun ini dipakai bersama. Kalau Anda ingin menguji alur pendaftaran dari awal, **daftar akun baru** memakai nomor WhatsApp Anda sendiri (lihat Skenario A).
 
@@ -45,21 +44,17 @@ Akun ini dipakai bersama. Kalau Anda ingin menguji alur pendaftaran dari awal, *
 SISWI
   Daftar (nama, kelas, sekolah, nomor WA, PIN, persetujuan)
     → Kontak orang tua & guru
-    → Skrining Hb ──(belum pernah periksa)──→ "Jangan lupa periksa Hb dulu ya"
-    → Pilih jam (dan hari, untuk jadwal mingguan)
+    → Skrining (5L, teh & kopi) — sekali saja, tidak memengaruhi jadwal
     → Aktifkan pengingat + kirim link ke orang tua via WhatsApp
     → KALENDER: centang "Sudah minum TTD" di hari jadwal
 
-KATEGORI JADWAL (dari skrining)
-  Hb < 12 g/dL, atau pernah didiagnosis anemia → Anemia → kalender HARIAN
-  Hb ≥ 12 g/dL                                  → Tidak anemia → kalender MINGGUAN
-  Belum pernah periksa / Hb tidak diisi         → Belum diketahui → MINGGUAN + anjuran periksa Hb
+JADWAL (sama untuk semua siswi): 1 tablet seminggu sekali, setiap Rabu
 
-PENGINGAT (otomatis, dicek tiap 5 menit, berhenti setelah dicentang)
-  Jam minum          → notifikasi ke siswi + orang tua + guru
-  +1 jam (anemia +30 menit) belum dicentang → notifikasi lebih tegas ke ketiganya
-  19.00 belum dicentang → notifikasi terakhir, hanya ke siswi
-  Orang tua maksimal 2 pesan per hari; guru hanya di hari & jam sekolah (07.00–14.00), tiap siswi masuk ringkasan sekali per tahap (jadwal sebelum 07.00 ikut ringkasan pukul 07.00)
+PENGINGAT pada hari minum (otomatis, dicek tiap 5 menit, maks. 3, berhenti setelah dicentang)
+  07.00                    → siswi + orang tua + guru
+  07.30 belum dicentang    → siswi + orang tua + guru
+  13.30 (30 menit sebelum pulang) belum dicentang → siswi + guru
+  Orang tua maksimal 2 pesan per hari; guru hanya di hari & jam sekolah (07.00–14.00), tiap siswi masuk ringkasan sekali per tahap
 
 ORANG TUA  buka link dari siswi → "Aktifkan pengingat" → melihat status minum anak
 GURU       buka link dari peneliti → "Aktifkan pengingat" → ringkasan siswi yang belum minum
@@ -91,22 +86,15 @@ Kerjakan berurutan dan centang yang berhasil. Kolom "Hasil yang diharapkan" adal
 | A3 | Centang persetujuan → **Daftar & lanjut** | Pindah ke halaman kontak (Langkah 2) | ☐ |
 | A4 | Isi nomor orang tua **sama** dengan nomor sendiri | Muncul peringatan, tidak bisa lanjut | ☐ |
 | A5 | Isi nomor orang tua yang benar (guru boleh dikosongkan) → **Simpan & lanjut** | Pindah ke skrining (Langkah 3) | ☐ |
-| A6 | Pilih **Belum** periksa Hb, diagnosis **Tidak tahu** | Kotak kategori berubah menjadi "Belum diketahui" (ungu) | ☐ |
-| A7 | **Lihat jadwalku** | Muncul halaman "Jangan lupa periksa Hb dulu ya" | ☐ |
-| A8 | **Oke, aku akan periksa** | Halaman pilih hari & jam (Langkah 4) | ☐ |
-| A9 | Pilih hari ini dan jam beberapa menit dari sekarang → **Simpan & lanjut** | Halaman "Satu langkah lagi" | ☐ |
-| A10 | **Lihat kalenderku** | Kalender mingguan dengan tombol "Sudah minum TTD" | ☐ |
+| A6 | Halaman skrining | Hanya pertanyaan 5L dan teh/kopi; **tidak ada** isian Hb, diagnosis anemia, sarapan, skor, atau kategori | ☐ |
+| A7 | Jawab semua → **Simpan & lanjut** | Halaman "Satu langkah lagi" (Langkah 4) | ☐ |
+| A8 | **Lihat kalenderku** | Kalender dengan jadwal setiap Rabu | ☐ |
+| A9 | Buka lagi `/mulai/skrining` | Langsung kembali ke kalender (skrining hanya sekali) | ☐ |
+| A10 | Menu **Profil** | Tidak ada bagian Hb, label anemia, atau tombol "Perbarui Hb" | ☐ |
 | A11 | Menu **Profil** → **Keluar**, lalu **Masuk** lagi dengan nomor + PIN | Kembali ke kalender | ☐ |
 | A12 | Coba masuk dengan PIN salah | Muncul "Nomor atau PIN salah" | ☐ |
 
-### B. Skrining dengan hasil berbeda
-Dari **Profil** → **Sudah periksa lagi? Perbarui Hb**:
-| # | Isian | Hasil yang diharapkan | ✓ |
-|---|---|---|---|
-| B1 | Pernah periksa, Hb `11,5` | Kategori **Anemia** → masuk kalender **harian** ("Hari ke-…") | ☐ |
-| B2 | Pernah periksa, Hb `13` | Kategori **Tidak anemia** → kalender **mingguan** | ☐ |
-| B3 | Pernah periksa, Hb dikosongkan, diagnosis **Ya** | Kategori **Anemia** | ☐ |
-| B4 | Hb `30` (tidak masuk akal) | Muncul peringatan kadar Hb belum benar | ☐ |
+### B. (dihapus — skrining Hb dan kategori anemia tidak dipakai lagi)
 
 ### C. Kalender & centang minum
 | # | Langkah | Hasil yang diharapkan | ✓ |
@@ -126,11 +114,12 @@ Dari **Profil** → **Sudah periksa lagi? Perbarui Hb**:
 | E1 | Menu **Pengingat** → **Aktifkan pengingat** → izinkan | Kotak hijau "Pengingat aktif di HP ini" | ☐ |
 | E2 | **Kirim notifikasi uji** | Notifikasi "Tes pengingat TTD" muncul di HP | ☐ |
 | E3 | Ketuk notifikasi | Aplikasi terbuka di kalender | ☐ |
-| E4 | Atur jam minum ±10 menit dari sekarang (hari ini) → **Simpan jadwal**, **jangan centang** | Dalam ≤ 5 menit setelah jam itu muncul "Waktunya minum TTD" | ☐ |
-| E5 | Tetap jangan centang | +1 jam (anemia +30 menit) muncul "Kamu belum minum TTD hari ini" | ☐ |
-| E6 | Centang setelah notifikasi pertama | Notifikasi kedua **tidak** datang | ☐ |
+| E4 | Rabu pukul 07.00, **jangan centang** | Dalam ≤ 5 menit muncul "Waktunya minum TTD" | ☐ |
+| E5 | Tetap jangan centang | Pukul 07.30 muncul "Kamu belum minum TTD hari ini" | ☐ |
+| E6 | Tetap jangan centang | Pukul 13.30 muncul "Pengingat terakhir hari ini" | ☐ |
+| E7 | Centang setelah notifikasi pertama | Notifikasi berikutnya **tidak** datang | ☐ |
 
-Pengingat dicek tiap 5 menit, jadi jeda sampai 5 menit itu normal.
+Pengingat dicek tiap 5 menit, jadi jeda sampai 5 menit itu normal. Untuk menguji di hari/jam lain, peneliti mengubah sementara `hari_minum` dan `jam_minum` di tabel `pengaturan` (berlaku ≤ 1 menit), lalu mengembalikannya.
 
 ### F. Orang tua
 Pakai HP lain kalau bisa, atau link ortu akun uji coba.
@@ -149,10 +138,10 @@ Pakai HP lain kalau bisa, atau link ortu akun uji coba.
 |---|---|---|---|
 | G1 | Buka link guru | Daftar siswi (nama depan + kelas) dan status hari ini | ☐ |
 | G2 | **Aktifkan pengingat** | Kotak hijau "Pengingat aktif" | ☐ |
-| G3 | Jadwal siswi di hari & jam sekolah | Guru menerima **satu** ringkasan berisi nama siswi yang belum minum | ☐ |
-| G4 | Jadwal di luar jam sekolah (mis. 19.00) atau hari Minggu | Guru **tidak** menerima notifikasi | ☐ |
-| G5 | Jadwal sebelum jam sekolah (mis. 06.00) dan siswi belum centang | Pukul 07.00 guru menerima ringkasan "Belum minum TTD" berisi siswi itu | ☐ |
-| G6 | Setelah G3, siswi mengubah jam minum hari itu dan belum centang | Saat jam baru tiba, guru menerima ringkasan lagi untuk siswi itu | ☐ |
+| G3 | Rabu 07.00 | Guru menerima **satu** ringkasan berisi nama siswi yang belum minum | ☐ |
+| G4 | Rabu 07.30, siswi belum centang | Guru menerima ringkasan "Belum minum TTD" | ☐ |
+| G5 | Rabu 13.30, siswi masih belum centang | Guru menerima ringkasan "Sebelum pulang: siswi belum minum TTD" | ☐ |
+| G6 | Siswi yang sudah centang | Tidak masuk ringkasan berikutnya | ☐ |
 
 ### H. Edukasi
 | # | Langkah | Hasil yang diharapkan | ✓ |

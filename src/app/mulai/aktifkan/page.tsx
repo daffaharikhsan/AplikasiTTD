@@ -17,7 +17,7 @@ export default async function Aktifkan() {
 
   return (
     <HalamanLangkah aksi={<Link href="/kalender" className="btn-utama">Lihat kalenderku</Link>}>
-      <KepalaLangkah langkah={4} kembali="/mulai/jadwal" />
+      <KepalaLangkah langkah={4} />
       <div className="flex flex-col gap-1.5">
         <h1 className="judul-halaman">Satu langkah lagi</h1>
         <p className="text-[15px] leading-normal text-muted">

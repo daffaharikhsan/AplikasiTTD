@@ -1,14 +1,17 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import type { StatusJadwal } from "@/lib/jadwal";
 
 export type Pengaturan = {
   zonaWaktu: string;
-  batasHbAnemia: number;
   dosisPencegahan: string;
-  dosisAnemia: string;
-  jedaTahap2Menit: Record<StatusJadwal, number>;
-  jamTahap3: string;
+  /** Hari minum TTD, sama untuk semua siswi (0 = Minggu … 6 = Sabtu). */
+  hariMinum: number;
+  /** Jam pengingat pertama (pagi), sama untuk semua siswi, menurut zona waktu HP siswi. */
+  jamMinum: string;
+  /** Pengingat kedua: sekian menit setelah pengingat pertama, bila belum tercatat minum. */
+  jedaPengingat2Menit: number;
+  /** Pengingat ketiga: sekian menit sebelum jam pulang sekolah (jamSekolah.selesai). */
+  menitPengingat3SebelumPulang: number;
   hariSekolah: number[];
   jamSekolah: { mulai: string; selesai: string };
   maksPesanPerHari: number;
@@ -17,11 +20,11 @@ export type Pengaturan = {
 
 export const PENGATURAN_BAWAAN: Pengaturan = {
   zonaWaktu: "Asia/Jakarta",
-  batasHbAnemia: 12,
   dosisPencegahan: "1 tablet TTD",
-  dosisAnemia: "1 tablet TTD setiap hari",
-  jedaTahap2Menit: { anemia: 30, tidak_anemia: 60, belum_diketahui: 60 },
-  jamTahap3: "19:00",
+  hariMinum: 3,
+  jamMinum: "07:00",
+  jedaPengingat2Menit: 30,
+  menitPengingat3SebelumPulang: 30,
   hariSekolah: [1, 2, 3, 4, 5],
   jamSekolah: { mulai: "07:00", selesai: "14:00" },
   maksPesanPerHari: 2,
@@ -30,11 +33,11 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
 
 const PETA: Record<string, keyof Pengaturan> = {
   zona_waktu: "zonaWaktu",
-  batas_hb_anemia: "batasHbAnemia",
   dosis_pencegahan: "dosisPencegahan",
-  dosis_anemia: "dosisAnemia",
-  jeda_tahap2_menit: "jedaTahap2Menit",
-  jam_tahap3: "jamTahap3",
+  hari_minum: "hariMinum",
+  jam_minum: "jamMinum",
+  jeda_pengingat2_menit: "jedaPengingat2Menit",
+  menit_pengingat3_sebelum_pulang: "menitPengingat3SebelumPulang",
   hari_sekolah: "hariSekolah",
   jam_sekolah: "jamSekolah",
   maks_pesan_per_hari: "maksPesanPerHari",

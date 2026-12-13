@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { IkonBuku, IkonKalender, IkonLonceng, IkonProfil } from "@/components/ikon";
-import type { StatusJadwal } from "@/lib/jadwal";
 import { SinkronZona } from "@/components/sinkron-zona";
 
 const MENU = [
@@ -12,16 +11,11 @@ const MENU = [
 
 export type MenuAktif = (typeof MENU)[number]["kunci"];
 
-/** Langsung ke kalender yang sesuai kategori (tanpa pengalihan tambahan) bila status diketahui. */
-const hrefKalender = (status?: StatusJadwal) =>
-  status ? (status === "anemia" ? "/kalender/harian" : "/kalender/mingguan") : "/kalender";
-
-export function NavBawah({ aktif, status }: { aktif: MenuAktif; status?: StatusJadwal }) {
+export function NavBawah({ aktif }: { aktif: MenuAktif }) {
   return (
     <nav aria-label="Menu utama" className="sticky bottom-0 z-10 bg-gradient-to-t from-blush via-blush/90 to-transparent px-4 pt-2 pb-[max(22px,env(safe-area-inset-bottom))]">
       <div className="flex justify-between rounded-full bg-white p-2 shadow-[0_2px_12px_rgba(61,43,51,0.06)]">
-        {MENU.map(({ kunci, href: hrefDasar, label, Ikon }) => {
-          const href = kunci === "kalender" ? hrefKalender(status) : hrefDasar;
+        {MENU.map(({ kunci, href, label, Ikon }) => {
           return kunci === aktif ? (
             <Link key={kunci} href={href} aria-current="page" className="flex h-12 items-center gap-2 rounded-full bg-petal px-4 text-sm font-bold text-ink no-underline">
               <Ikon />
@@ -41,12 +35,10 @@ export function NavBawah({ aktif, status }: { aktif: MenuAktif; status?: StatusJ
 /** Kerangka halaman utama (setelah onboarding) dengan navigasi bawah. */
 export function HalamanApp({
   aktif,
-  status,
   zona,
   children,
 }: {
   aktif: MenuAktif;
-  status?: StatusJadwal;
   /** Zona waktu tersimpan; bila diberikan, zona HP disinkronkan otomatis. */
   zona?: string | null;
   children: React.ReactNode;
@@ -54,7 +46,7 @@ export function HalamanApp({
   return (
     <>
       <main className="flex flex-1 flex-col gap-3.5 px-5 pt-12 pb-3">{children}</main>
-      <NavBawah aktif={aktif} status={status} />
+      <NavBawah aktif={aktif} />
       {zona !== undefined && <SinkronZona tersimpan={zona} />}
     </>
   );

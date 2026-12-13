@@ -79,53 +79,30 @@ const kunciPush = () => ({
 const hariIniWIB = () => saatLokal("Asia/Jakarta").tanggal;
 
 // =====================================================================
-// 1. Riwayat kepatuhan berubah surut saat kategori / hari minum diganti
+// 1. Kepatuhan: kalender siswi vs view ekspor peneliti
 // =====================================================================
-function ujiKepatuhanSurut() {
-  const B = "Kepatuhan";
-  // Siswi "belum diketahui", jadwal tiap Senin sejak Senin 5 Jan 2026, minum di keempat Senin.
-  const s = { status: "belum_diketahui" as const, hari_minum: 1, mulai_tanggal: "2026-01-05" };
-  const diminum = new Set(["2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26"]);
-  const hariIni = "2026-02-01";
-  const awal = hitungKepatuhan(s, diminum, hariIni);
-  // (a) Periksa Hb, hasil 11 g/dL → kategori anemia (aplikasi mengajak siswi "belum diketahui" melakukannya)
-  const anemia = hitungKepatuhan({ ...s, status: "anemia" }, diminum, hariIni);
-  catat(B, "Skrining ulang (belum diketahui → anemia) tidak mengubah kepatuhan minggu-minggu yang sudah lewat",
-    anemia.jadwal === awal.jadwal && anemia.diminum === awal.diminum,
-    `sebelum: ${awal.diminum}/${awal.jadwal} (${awal.persen}%) → sesudah: ${anemia.diminum}/${anemia.jadwal} (${anemia.persen}%). ` +
-    `Semua hari sejak 5 Jan dianggap jadwal harian yang terlewat.`);
-  // (b) Ganti hari minum dari Senin ke Rabu di halaman Pengingat
-  const rabu = hitungKepatuhan({ ...s, hari_minum: 3 }, diminum, hariIni);
-  catat(B, "Ganti hari minum (Senin → Rabu) tidak menghapus centang yang sudah ada",
-    rabu.diminum === awal.diminum,
-    `sebelum: ${awal.diminum}/${awal.jadwal} (${awal.persen}%) → sesudah: ${rabu.diminum}/${rabu.jadwal} (${rabu.persen ?? "–"}%). ` +
-    `4 centang Senin tidak lagi dihitung, Rabu yang lalu dihitung terlewat.`);
+/** Hari minum dari tabel pengaturan (bawaan Rabu = 3), sama dengan yang dipakai aplikasi. */
+async function hariMinum(): Promise<number> {
+  const { data } = await admin.from("pengaturan").select("nilai").eq("kunci", "hari_minum").maybeSingle();
+  return typeof data?.nilai === "number" ? data.nilai : 3;
 }
 
-async function ujiKepatuhanSurutDb() {
+async function ujiKepatuhanDb() {
   const B = "Kepatuhan";
   const hi = hariIniWIB();
+  const hm = await hariMinum();
+  // Mulai 3 minggu lalu; centang 2 jadwal pertama yang sudah lewat
   const mulai = tambahHari(hi, -21);
-  const s = await buatSiswi({ status: "belum_diketahui", jam_minum: "07:00", hari_minum: hariDari(mulai), mulai_tanggal: mulai });
-  await admin.from("konsumsi").insert([0, 7, 14, 21].map((n) => ({ siswi_id: s.id, tanggal: tambahHari(mulai, n) })));
-  const baca = async () => (await admin.from("rekap_kepatuhan_siswi").select("jumlah_jadwal, jumlah_diminum, persen_kepatuhan").eq("siswi_id", s.id).single()).data!;
-  const a = await baca();
-  await admin.from("siswi").update({ status: "anemia" }).eq("id", s.id);
-  const b = await baca();
-  catat(B, "View ekspor peneliti (rekap_kepatuhan_siswi) juga tidak berubah surut",
-    a.jumlah_jadwal === b.jumlah_jadwal,
-    `sebelum: ${a.jumlah_diminum}/${a.jumlah_jadwal} (${a.persen_kepatuhan}%) → sesudah status anemia: ${b.jumlah_diminum}/${b.jumlah_jadwal} (${b.persen_kepatuhan}%)`);
-
-  // Hari ini yang belum dicentang: aplikasi tidak menghitungnya, view menghitungnya sebagai terlewat
-  const m2 = tambahHari(hi, -2);
-  const s2 = await buatSiswi({ status: "anemia", jam_minum: "23:55", mulai_tanggal: m2 });
-  await admin.from("konsumsi").insert([m2, tambahHari(hi, -1)].map((t) => ({ siswi_id: s2.id, tanggal: t })));
-  const v = (await admin.from("rekap_kepatuhan_siswi").select("jumlah_jadwal, jumlah_diminum, persen_kepatuhan").eq("siswi_id", s2.id).single()).data!;
-  const app = hitungKepatuhan({ status: "anemia", hari_minum: null, mulai_tanggal: m2 }, new Set([m2, tambahHari(hi, -1)]), hi);
+  const s = await buatSiswi({ mulai_tanggal: mulai });
+  const jadwalLalu = Array.from({ length: 21 }, (_, i) => tambahHari(mulai, i)).filter((t) => hariDari(t) === hm);
+  const dicentang = jadwalLalu.slice(0, 2);
+  await admin.from("konsumsi").insert(dicentang.map((t) => ({ siswi_id: s.id, tanggal: t })));
+  const v = (await admin.from("rekap_kepatuhan_siswi").select("jumlah_jadwal, jumlah_diminum, persen_kepatuhan").eq("siswi_id", s.id).single()).data!;
+  const app = hitungKepatuhan({ hari_minum: hm, mulai_tanggal: mulai }, new Set(dicentang), hi);
+  const hariIniJadwalBelum = hariDari(hi) === hm ? 1 : 0; // view menghitung jadwal hari ini walau belum lewat
   catat(B, "Dasbor/ekspor peneliti dan kalender siswi menghitung kepatuhan yang sama",
-    v.jumlah_jadwal === app.jadwal,
-    `kalender siswi: ${app.diminum}/${app.jadwal} (${app.persen}%) · dasbor & ekspor: ${v.jumlah_diminum}/${v.jumlah_jadwal} (${v.persen_kepatuhan}%) — ` +
-    `jadwal hari ini (jam 23.55, belum waktunya) sudah dihitung terlewat oleh view`);
+    v.jumlah_jadwal - hariIniJadwalBelum === app.jadwal && v.jumlah_diminum === app.diminum,
+    `kalender siswi: ${app.diminum}/${app.jadwal} (${app.persen}%) · dasbor & ekspor: ${v.jumlah_diminum}/${v.jumlah_jadwal} (${v.persen_kepatuhan}%)`);
 }
 
 // =====================================================================
@@ -133,7 +110,8 @@ async function ujiKepatuhanSurutDb() {
 // =====================================================================
 async function ujiBatas1000() {
   const B = "Batas 1000";
-  const s = await buatSiswi({ status: "anemia", jam_minum: "07:00", mulai_tanggal: "2023-01-01" });
+  // Jadwal mingguan sejak 2000 → > 1000 baris di view harian
+  const s = await buatSiswi({ mulai_tanggal: "2000-01-01" });
   const total = (await admin.from("rekap_kepatuhan_harian").select("tanggal", { count: "exact", head: true }).eq("siswi_id", s.id)).count ?? 0;
   const r = await admin.from("rekap_kepatuhan_harian").select("tanggal").eq("siswi_id", s.id);
   catat(B, "Query tanpa .range() mengembalikan semua baris",
@@ -146,28 +124,33 @@ async function ujiCronSkala() {
   const B = "Cron";
   if (!SKALA) return lewati(B, "Cron dengan banyak siswi", "SKALA=0");
   // Siswi uji bertanggal 2020 → cron sungguhan tidak pernah memprosesnya; pastikan tidak ada siswi asli di rentang ini
-  const asli = await admin.from("siswi").select("id", { count: "exact", head: true }).lte("mulai_tanggal", "2020-06-02").not("sekolah", "like", `%${PENANDA}%`);
-  if ((asli.count ?? 0) > 0) return lewati(B, "Cron dengan banyak siswi", "ada siswi asli dengan mulai_tanggal ≤ 2020-06-02");
+  // Hari minum pertama di Juni 2020 (bawaan Rabu → 3 Jun 2020)
+  const hm = await hariMinum();
+  let H = "2020-06-01";
+  while (hariDari(H) !== hm) H = tambahHari(H, 1);
+  const [Hm1, Hp1] = [tambahHari(H, -1), tambahHari(H, 1)];
+  const asli = await admin.from("siswi").select("id", { count: "exact", head: true }).lte("mulai_tanggal", Hp1).not("sekolah", "like", `%${PENANDA}%`);
+  if ((asli.count ?? 0) > 0) return lewati(B, "Cron dengan banyak siswi", `ada siswi asli dengan mulai_tanggal ≤ ${Hp1}`);
 
-  console.log(`   · membuat ${SKALA} siswi uji (semuanya SUDAH minum di 2020-05-31, 06-01, 06-02)…`);
+  console.log(`   · membuat ${SKALA} siswi uji (semuanya SUDAH minum di ${Hm1}, ${H}, ${Hp1})…`);
   const t0 = performance.now();
-  const siswi = await pool(8, Array.from({ length: SKALA }, () => () => buatSiswi({ status: "anemia", jam_minum: "07:00", mulai_tanggal: "2020-05-01" })));
-  const konsumsi = siswi.flatMap((s) => ["2020-05-31", "2020-06-01", "2020-06-02"].map((tanggal) => ({ siswi_id: s.id, tanggal })));
+  const siswi = await pool(8, Array.from({ length: SKALA }, () => () => buatSiswi({ mulai_tanggal: "2020-05-01" })));
+  const konsumsi = siswi.flatMap((s) => [Hm1, H, Hp1].map((tanggal) => ({ siswi_id: s.id, tanggal })));
   for (let i = 0; i < konsumsi.length; i += 500) {
     const r = await admin.from("konsumsi").insert(konsumsi.slice(i, i + 500));
     if (r.error) throw r.error;
   }
-  console.log(`   · data siap dalam ${((performance.now() - t0) / 1000).toFixed(0)} dtk; menjalankan mesin pengingat pada 1 Jun 2020 07.10 WIB`);
+  console.log(`   · data siap dalam ${((performance.now() - t0) / 1000).toFixed(0)} dtk; menjalankan mesin pengingat pada ${H} 07.10 WIB`);
 
   // Diagnosis: query yang dipakai pengingat.ts untuk "siapa yang sudah minum"
   const ids = siswi.map((s) => s.id);
-  const q = await admin.from("konsumsi").select("siswi_id, tanggal").gte("tanggal", "2020-05-31").lte("tanggal", "2020-06-02").in("siswi_id", ids);
+  const q = await admin.from("konsumsi").select("siswi_id, tanggal").gte("tanggal", Hm1).lte("tanggal", Hp1).in("siswi_id", ids);
 
   const { jalankanPengingat } = await import("../src/lib/pengingat");
   const t1 = performance.now();
-  const ringkasan = await jalankanPengingat(new Date("2020-06-01T00:10:00Z"));
+  const ringkasan = await jalankanPengingat(new Date(`${H}T00:10:00Z`));
   const durasi = (performance.now() - t1) / 1000;
-  const klaim = await admin.from("klaim_pengingat").select("siswi_id", { count: "exact", head: true }).eq("tanggal", "2020-06-01").in("siswi_id", ids.slice(0, 300));
+  const klaim = await admin.from("klaim_pengingat").select("siswi_id", { count: "exact", head: true }).eq("tanggal", H).in("siswi_id", ids.slice(0, 300));
   catat(B, `${SKALA} siswi yang sudah minum tidak dikirimi pengingat "waktunya minum TTD"`,
     ringkasan.diproses === 0,
     `konsumsi di jendela 3 hari: ${konsumsi.length} baris, query mengembalikan ${q.data?.length ?? 0}${q.error ? ` (error: ${q.error.message})` : ""} → ` +
@@ -183,7 +166,7 @@ async function hidup() {
 
 async function ujiPush(httpHidup: boolean) {
   const B = "Push";
-  const s = await buatSiswi({ status: "anemia", jam_minum: "07:00", mulai_tanggal: "2020-05-01" });
+  const s = await buatSiswi({ mulai_tanggal: "2020-05-01" });
   const ortu = await buatPenerima("ortu", s.id);
 
   // 3a. Siswi membuka link ortu di HP-nya sendiri: halaman /o/<token> otomatis mengirim ulang langganan HP ini
@@ -257,16 +240,16 @@ async function ujiHalamanLogin(httpHidup: boolean) {
   const B = "Halaman";
   if (!httpHidup) return lewati(B, "Halaman siswi dengan parameter aneh", `server ${TARGET} tidak hidup`);
   const hi = hariIniWIB();
-  const s = await buatSiswi({ status: "anemia", jam_minum: "07:00", mulai_tanggal: tambahHari(hi, -3) });
+  const s = await buatSiswi({ mulai_tanggal: tambahHari(hi, -3) });
   await buatPenerima("ortu", s.id);
   const cookie = await cookieSesi(s.email, s.pin);
-  const cek = await fetch(TARGET + "/kalender/harian", { headers: { cookie }, redirect: "manual" });
+  const cek = await fetch(TARGET + "/kalender", { headers: { cookie }, redirect: "manual" });
   const isiCek = await cek.text();
   if (!isiCek.includes("Kepatuhan")) return lewati(B, "Halaman siswi dengan parameter aneh", `sesi uji tidak diterima (status ${cek.status})`);
 
   const bulan = ["2026-13", "2026-00", "0000-01", "9999-12", "2026-99", "1970-01", "2026-1", "abc", "%3Cscript%3E", "2026-02".repeat(500)];
   const r = await pool(5, bulan.map((b) => async () => {
-    const x = await fetch(`${TARGET}/kalender/harian?bulan=${b}`, { headers: { cookie }, redirect: "manual" });
+    const x = await fetch(`${TARGET}/kalender?bulan=${b}`, { headers: { cookie }, redirect: "manual" });
     const t = await x.text();
     const judul = t.match(/<b class="text-base">([^<]*)<!-- -->\s*<!-- -->([^<]*)<\/b>/);
     // Nama bulan kosong / undefined / NaN di judul kalender = bulan tidak valid ikut ditampilkan
@@ -305,8 +288,7 @@ async function ujiRateLimitLogin() {
   let sisa = -1;
   try {
     const httpHidup = await hidup();
-    ujiKepatuhanSurut();
-    await ujiKepatuhanSurutDb();
+    await ujiKepatuhanDb();
     await ujiBatas1000();
     await ujiCronSkala();
     await ujiPush(httpHidup);

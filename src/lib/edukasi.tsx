@@ -36,7 +36,7 @@ export const TOPIK: Topik[] = [
         <h2>Kapan waktu terbaik?</h2>
         <p>
           Minum TTD <strong>setelah makan</strong> (perut tidak kosong) atau <strong>malam sebelum tidur</strong>, supaya
-          tidak perih di ulu hati atau mual. Pilih jam yang mudah kamu ingat dan konsisten setiap jadwal.
+          tidak perih di ulu hati atau mual. Usahakan minum di jadwal yang sama setiap minggu, sesuai pengingat.
         </p>
         <h2>Efek yang mungkin muncul</h2>
         <p>
@@ -88,35 +88,29 @@ export const TOPIK: Topik[] = [
   {
     slug: "dosis",
     judul: "Dosis TTD untukmu",
-    ringkas: "Pencegahan vs pengobatan",
+    ringkas: "1 tablet seminggu sekali",
     warna: "bg-lavender",
     Ikon: IkonPil,
     isi: (
       <>
-        <h2>Untuk pencegahan</h2>
+        <h2>Berapa banyak?</h2>
         <p>
           Remaja putri dianjurkan minum <strong>1 tablet TTD setiap minggu</strong> sepanjang tahun, sesuai program
-          pemerintah. Satu tablet berisi <strong>60 mg besi elemental dan 400 mcg asam folat</strong>. Ini berlaku juga
-          untuk kamu yang belum tahu kadar Hb-nya.
+          pemerintah. Satu tablet berisi <strong>60 mg besi elemental dan 400 mcg asam folat</strong>. Jadwal ini sama
+          untuk semua siswi.
         </p>
-        <h2>Untuk pengobatan anemia</h2>
+        <h2>Perlu periksa Hb dulu?</h2>
         <p>
-          Jika kamu dinyatakan anemia, TTD diminum <strong>lebih sering (harian)</strong> dalam jangka waktu tertentu.
-          Dosis dan lamanya ditentukan oleh <strong>tenaga kesehatan</strong>, lalu Hb diperiksa ulang untuk melihat
-          hasilnya.
-        </p>
-        <h2>Kalau Hb-ku normal, apa tetap minum?</h2>
-        <p>
-          Ya. TTD untuk <strong>mencegah</strong> anemia, jadi tetap diminum walau Hb normal. TTD aman diminum rutin:
-          tubuh hanya menyerap zat besi sesuai kebutuhan, sisanya dibuang lewat tinja. TTD juga tidak menaikkan tekanan
-          darah dan tidak membuat haid lebih banyak.
+          Tidak. Pemeriksaan Hb tidak diperlukan sebelum minum TTD. TTD untuk <strong>mencegah</strong> anemia, jadi
+          tetap diminum. TTD aman diminum rutin: tubuh hanya menyerap zat besi sesuai kebutuhan, sisanya dibuang lewat
+          tinja. TTD juga tidak menaikkan tekanan darah dan tidak membuat haid lebih banyak.
         </p>
         <h2>Saat haid</h2>
         <p>
           Tetap minum TTD sesuai jadwalmu. Saat haid tubuh kehilangan zat besi, jadi jangan sampai terlewat.
         </p>
         <p className="rounded-xl bg-blush p-3 text-sm!">
-          Aplikasi ini tidak menentukan pengobatan. Selalu ikuti anjuran bidan, dokter, atau petugas puskesmas.
+          Kalau ada keluhan atau anjuran khusus dari bidan, dokter, atau petugas puskesmas, ikuti anjuran mereka.
         </p>
       </>
     ),

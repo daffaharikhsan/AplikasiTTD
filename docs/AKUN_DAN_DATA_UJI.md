@@ -27,16 +27,8 @@ Daftar biasa lewat aplikasi. Tidak ada kode OTP, jadi nomor fiktif pun bisa dipa
 3. Centang persetujuan → **Daftar & lanjut**.
 4. **Kontak orang tua:** isi nomor fiktif lain, misalnya `0812 0000 0111`. Nomor ini tidak boleh sama dengan nomor siswi.
 5. **Kontak guru:** boleh dikosongkan, atau isi `0812 0000 0999` supaya semua akun uji memakai **satu guru uji yang sama**.
-6. **Skrining:** pilih sesuai kategori yang ingin diuji:
-
-   | Isian | Hasil |
-   |---|---|
-   | Pernah periksa, Hb `11,5` | Anemia → kalender **harian** |
-   | Pernah periksa, Hb `13` | Tidak anemia → kalender **mingguan** |
-   | Belum pernah periksa | Belum diketahui → kalender **mingguan** + anjuran periksa Hb |
-
-7. **Jadwal:** pilih **hari ini** dan jam **beberapa menit ke depan**. Kotak hijau "Pengingat berikutnya" harus bertuliskan "hari ini".
-8. Di halaman berikutnya, tekan **Aktifkan pengingat**.
+6. **Skrining:** jawab pertanyaan 5L dan teh/kopi (bebas). Jawaban tidak memengaruhi jadwal.
+7. Di halaman berikutnya, tekan **Aktifkan pengingat**. Jadwal otomatis sama untuk semua siswi (bawaan Rabu 07.00).
 
 Kalau penguji memakai **nomor WhatsApp aslinya sendiri**, itu juga boleh. Yang penting nama tetap diawali `UJI`.
 
@@ -51,12 +43,12 @@ Kalau penguji memakai **nomor WhatsApp aslinya sendiri**, itu juga boleh. Yang p
 1. Buka `/peneliti` (kata sandi: `PENELITI_PASSWORD` di `.env.local`).
 2. Bagian **Guru** → baris guru uji → **Buka link**.
 3. Buka link itu di HP penguji → **Aktifkan pengingat**.
-4. Guru hanya menerima pengingat pada **hari dan jam sekolah** (bawaan Senin–Jumat, 07.00–14.00). Untuk menguji guru, atur jadwal siswi uji di rentang itu.
+4. Guru hanya menerima pengingat pada **hari dan jam sekolah** (bawaan Senin–Jumat, 07.00–14.00): pukul 07.00, 07.30, dan 13.30 di hari minum.
 
 ### A4. Tips menguji pengingat
 - Pengingat dicek **setiap 5 menit**, jadi jeda sampai 5 menit setelah jam minum itu normal.
-- Setelah jadwal diganti, pengingat hari itu langsung mengikuti jam yang baru.
-- Orang tua dan guru menerima **maksimal 2 pesan per hari**. Kalau sudah 2 kali, pengingat berikutnya baru datang besok.
+- Hari & jam minum sama untuk semua siswi dan diatur peneliti di tabel `pengaturan` (`hari_minum`, `jam_minum`). Untuk menguji di luar Rabu 07.00, ubah sementara lalu kembalikan.
+- Orang tua menerima **maksimal 2 pesan per hari** (pengingat 1 dan 2). Guru menerima ringkasan pengingat 1, 2, dan 3.
 - Pengingat berhenti setelah siswi mencentang **Sudah minum TTD**. Jangan centang dulu kalau ingin menguji pengingat kedua.
 
 ---
@@ -116,7 +108,7 @@ delete from public.penerima;
 truncate public.log_notifikasi, public.klaim_pengingat, public.kunjungan_edukasi;
 ```
 
-Tabel `pengaturan` (batas Hb, dosis, jam sekolah, periode penelitian, dll.) **tidak** ikut terhapus.
+Tabel `pengaturan` (hari & jam minum, dosis, jam sekolah, periode penelitian, dll.) **tidak** ikut terhapus.
 
 ---
 
