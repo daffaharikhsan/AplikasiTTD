@@ -13,8 +13,8 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 |---|---|
 | Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining (5L & kebiasaan makan; sekali saja) → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
 | Orang tua/wali | Menerima link dari siswi lewat WhatsApp → buka → "Aktifkan pengingat". Tanpa akun |
-| Guru | Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari, termasuk pengingat sebelum pulang |
-| Peneliti | Halaman `/peneliti`: statistik KPI, daftar guru + link undangan, tanda consent kertas, ekspor CSV |
+| Guru | Dikenali dari nomor WA; setiap guru punya link sendiri dan hanya melihat siswi yang mengisi nomornya. Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari, termasuk pengingat sebelum pulang |
+| Peneliti | Halaman `/peneliti`: statistik KPI, daftar guru + link undangan + kelas siswi per guru (tanda bila satu guru terhubung ke lebih dari satu kelas), tanda consent kertas, ekspor CSV |
 
 **Pengingat bertingkat** pada hari minum (dicek tiap 5 menit, maksimal 3):
 1. 07.00: siswi + ortu + guru

@@ -43,6 +43,13 @@ Kalau penguji memakai **nomor WhatsApp aslinya sendiri**, itu juga boleh. Yang p
 1. Buka `/peneliti` (kata sandi: `PENELITI_PASSWORD` di `.env.local`).
 2. Bagian **Guru** → baris guru uji → **Buka link**.
 3. Buka link itu di HP penguji → **Aktifkan pengingat**.
+
+**Cara kerja link guru (juga berlaku saat penelitian):**
+- Guru dikenali dari **nomor WA**. Semua siswi yang mengisi nomor guru yang sama otomatis terhubung ke guru itu, dan siswi yang mendaftar belakangan ikut tanpa perlu kirim ulang link.
+- **Setiap guru punya link sendiri.** Misalnya 6 kelas dengan 6 wali kelas: tabel Guru berisi 6 baris dan peneliti mengirim 6 link, satu per guru. Setiap guru hanya melihat siswi yang mengisi nomornya.
+- Link guru dikirim **peneliti**, bukan siswi, supaya guru tidak menerima pesan yang sama dari puluhan siswi. Status aktif guru terlihat di `/peneliti` (dan di Profil siswi).
+- Kolom **Kelas** di tabel Guru menampilkan kelas siswi per guru, mis. `X-1 (29)`. Tanda **"Lebih dari 1 kelas"** berarti ada siswi yang kemungkinan salah mengisi nomor wali kelas. Minta siswi itu memperbaikinya lewat **Profil → Ubah**.
+- Sebaiknya kirim link setelah sebagian besar siswi mendaftar, karena pesan undangan menyebut jumlah siswi saat itu.
 4. Guru hanya menerima pengingat pada **hari dan jam sekolah** (bawaan Senin–Jumat, 07.00–14.00): pukul 07.00, 07.30, dan 13.30 di hari minum.
 
 ### A4. Tips menguji pengingat
@@ -100,15 +107,38 @@ select (select count(*) from public.siswi)    as siswi,
 ```
 
 ### Cara 3: reset total (sekali saja, tepat sebelum penelitian dimulai)
-> ⚠️ **Menghapus SEMUA siswi, orang tua, guru, dan log notifikasi**, termasuk yang tidak berpenanda UJI. Jalankan **hanya sebelum** siswi sungguhan mulai mendaftar, dan **jangan pernah** setelah penelitian berjalan.
+> ⚠️ **Menghapus SEMUA akun, siswi, orang tua, guru, dan log notifikasi**, termasuk akun uji bersama (`UJI_...` di `.env.local`). Jalankan **hanya sebelum** siswi sungguhan mulai mendaftar, dan **jangan pernah** setelah penelitian berjalan. Kalau datanya masih dibutuhkan, ekspor dulu dari `/peneliti`.
 
+**Langkah 1: lihat jumlah data**
 ```sql
-delete from auth.users where id in (select id from public.siswi);
-delete from public.penerima;
-truncate public.log_notifikasi, public.klaim_pengingat, public.kunjungan_edukasi;
+select
+  (select count(*) from auth.users)            as akun,
+  (select count(*) from public.siswi)          as siswi,
+  (select count(*) from public.penerima)       as ortu_guru,
+  (select count(*) from public.konsumsi)       as centang,
+  (select count(*) from public.log_notifikasi) as log;
 ```
 
-Tabel `pengaturan` (hari & jam minum, dosis, jam sekolah, periode penelitian, dll.) **tidak** ikut terhapus.
+**Langkah 2: hapus semuanya**
+```sql
+begin;
+delete from public.push_langganan;
+delete from public.log_notifikasi;
+delete from public.klaim_pengingat;
+delete from public.kunjungan_edukasi;
+delete from public.penerima;   -- ortu & guru beserta tautannya
+delete from auth.users;        -- akun siswi; skrining, centang, haid ikut terhapus otomatis
+commit;
+```
+
+**Langkah 3:** jalankan lagi Langkah 1, semua angka harus `0`. Bisa juga dengan `npm run cek-data`.
+
+Tabel `pengaturan` (hari & jam minum, dosis, jam sekolah, periode penelitian, dll.) **tidak** ikut terhapus. Login peneliti tetap berfungsi karena memakai kata sandi, bukan akun.
+
+**Setelah reset:**
+- Siswi daftar ulang (nomor & PIN), isi skrining, dan aktifkan notifikasi lagi. HP yang masih menyimpan akun lama: **Keluar** dulu, lalu daftar ulang.
+- Link ortu/guru lama tidak berlaku. Kirim ulang link setelah siswi mengisi kontak.
+- Akun uji perlu dibuat ulang (bagian A) dan nilai `UJI_...` di `.env.local` diperbarui bila masih dipakai.
 
 ---
 

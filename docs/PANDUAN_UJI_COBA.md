@@ -10,12 +10,14 @@ Panduan ini untuk siapa pun yang membantu menguji aplikasi sebelum penelitian di
 
 Data login tidak ditulis di file ini karena repo bersifat publik. Semua kredensial ada di file **`.env.local`** (di folder proyek, tidak ikut ter-upload ke GitHub). Minta ke peneliti jika Anda tidak memegang file tersebut.
 
+> **Catatan (13 Desember 2026):** seluruh data pengguna sudah direset. Akun uji bersama sudah dibuat ulang sebagai **UJI Ani**, dan nilai `UJI_...` di `.env.local` sudah diperbarui. Link ortu/guru lama tidak berlaku lagi.
+
 ### Siswi (sudah selesai semua langkah pendaftaran)
 | | |
 |---|---|
 | Nomor WhatsApp | ada di `.env.local` → `UJI_SISWI_NO_WA` |
 | PIN | ada di `.env.local` → `UJI_SISWI_PIN` |
-| Nama | Siswi UJI COBA · XI IPA 1 · SMA Uji Coba |
+| Nama | UJI Ani · XI IPA 1 · SMA Uji Coba |
 | Usia | 16 tahun |
 | Skrining | 5L dan kebiasaan makan sudah terisi |
 | Jadwal | Sama untuk semua siswi: setiap **Rabu** jam **07.00** |
@@ -25,13 +27,13 @@ Akun ini dipakai bersama. Kalau Anda ingin menguji alur pendaftaran dari awal, *
 ### Orang tua & guru (tanpa login, cukup buka link)
 | Peran | Link |
 |---|---|
-| Orang tua (Ibu) dari Siswi UJI COBA | ada di `.env.local` → `UJI_LINK_ORTU` |
-| Guru dari Siswi UJI COBA | ada di `.env.local` → `UJI_LINK_GURU` |
+| Orang tua (Ibu Sinta) dari UJI Ani | ada di `.env.local` → `UJI_LINK_ORTU` |
+| Guru (Bu Devi) dari UJI Ani | ada di `.env.local` → `UJI_LINK_GURU` |
 
 ### Peneliti
 | | |
 |---|---|
-| Halaman | https://darahsehat-gamma.vercel.app/peneliti |
+| Halaman | https://darahsehat-gamma.vercel.app/peneliti (juga di `.env.local` → `UJI_LINK_PENELITI`) |
 | Kata sandi | ada di `.env.local` → `PENELITI_PASSWORD` |
 
 > Nomor ortu dan guru di akun uji coba adalah nomor fiktif. Tidak ada pesan WhatsApp yang dikirim ke siapa pun.
@@ -142,6 +144,7 @@ Pakai HP lain kalau bisa, atau link ortu akun uji coba.
 | G4 | Rabu 07.30, siswi belum centang | Guru menerima ringkasan "Belum minum TTD" | ☐ |
 | G5 | Rabu 13.30, siswi masih belum centang | Guru menerima ringkasan "Sebelum pulang: siswi belum minum TTD" | ☐ |
 | G6 | Siswi yang sudah centang | Tidak masuk ringkasan berikutnya | ☐ |
+| G7 | Dua siswi dari kelas berbeda mengisi nomor guru yang berbeda | Setiap guru hanya melihat siswi yang mengisi nomornya, bukan siswi kelas lain | ☐ |
 
 ### H. Edukasi
 | # | Langkah | Hasil yang diharapkan | ✓ |
@@ -155,6 +158,8 @@ Pakai HP lain kalau bisa, atau link ortu akun uji coba.
 | I1 | Buka `/peneliti`, masukkan kata sandi | Dasbor dengan angka statistik | ☐ |
 | I2 | Unduh **Kepatuhan harian** | File CSV terbuka rapi di Excel (kolom terpisah) | ☐ |
 | I3 | Tabel guru → **Kirim via WA** | WhatsApp terbuka dengan pesan undangan + link guru | ☐ |
+| I3b | Tabel guru → kolom **Kelas** | Tampil kelas siswi beserta jumlahnya, mis. `XI IPA 1 (2)` | ☐ |
+| I3c | Siswi kelas lain sengaja mengisi nomor guru yang sama | Baris guru diberi tanda **"Lebih dari 1 kelas"** dan muncul peringatan di atas tabel | ☐ |
 | I4 | **Tandai diterima** pada kolom consent kertas | Berubah menjadi "✓ Diterima" | ☐ |
 
 ### J. Kenyamanan
@@ -184,7 +189,7 @@ Tata cara lengkap membuat akun uji dan menghapus data uji (termasuk perintah SQL
 
 Sebelum penelitian dimulai, hapus semua data uji agar tidak ikut dianalisis:
 1. Supabase → **Authentication → Users** → hapus akun uji (email berawalan nomor `UJI_SISWI_NO_WA` dengan format `62…@siswi.pengingat-ttd.app`, serta akun teman yang ikut mencoba). Data siswinya ikut terhapus otomatis.
-2. Supabase → **Table Editor → penerima** → hapus baris "Ortu UJI COBA", "Guru UJI COBA", dan kontak uji lainnya.
+2. Supabase → **Table Editor → penerima** → hapus baris "Ibu Sinta", "Bu Devi", dan kontak uji lainnya.
 3. Opsional: kosongkan tabel `log_notifikasi`, `klaim_pengingat`, dan `kunjungan_edukasi`.
 4. Isi `periode_penelitian` di tabel **pengaturan** dengan tanggal mulai & selesai penelitian.
 5. Hapus baris `UJI_...` dari `.env.local`.
