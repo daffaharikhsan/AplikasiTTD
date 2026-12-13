@@ -91,8 +91,21 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
   const penerimaPer = new Map(penerima.map((p) => [p.id, p]));
   const jumlahSiswiPerPenerima = new Map<string, number>();
   const ortuAktifPerSiswi = new Map<string, boolean>();
+  // Kelas siswi per guru: satu guru seharusnya satu kelas; lebih dari satu = kemungkinan siswi salah isi nomor wali kelas.
+  const siswiPer = new Map(siswi.map((s) => [s.id, s]));
+  const banyakSekolah = new Set(siswi.map((s) => s.sekolah.trim().toUpperCase())).size > 1;
+  const kelasPerGuru = new Map<string, Map<string, { label: string; n: number }>>();
   for (const r of relasi) {
     jumlahSiswiPerPenerima.set(r.penerima_id, (jumlahSiswiPerPenerima.get(r.penerima_id) ?? 0) + 1);
+    const sw = siswiPer.get(r.siswi_id);
+    if (sw && penerimaPer.get(r.penerima_id)?.peran === "guru") {
+      const label = banyakSekolah ? `${sw.kelas.trim()} · ${sw.sekolah.trim()}` : sw.kelas.trim();
+      const kunci = label.toUpperCase().replace(/\s+/g, " ");
+      const m = kelasPerGuru.get(r.penerima_id) ?? new Map<string, { label: string; n: number }>();
+      const lama = m.get(kunci);
+      m.set(kunci, { label: lama?.label ?? label, n: (lama?.n ?? 0) + 1 });
+      kelasPerGuru.set(r.penerima_id, m);
+    }
     const p = penerimaPer.get(r.penerima_id);
     if (p?.peran === "ortu" && pushPenerima.has(p.id)) ortuAktifPerSiswi.set(r.siswi_id, true);
   }
@@ -104,6 +117,7 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
   const logOrtuGuru = log.filter((l) => l.target !== "siswi" && l.status !== "dilewati");
   const terkirimOrtuGuru = logOrtuGuru.filter((l) => l.status === "terkirim").length;
   const guru = penerima.filter((p) => p.peran === "guru");
+  const guruCampur = guru.filter((g) => (kelasPerGuru.get(g.id)?.size ?? 0) > 1).length;
   const ortu = penerima.filter((p) => p.peran === "ortu");
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
 
@@ -269,15 +283,24 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
 
       <section className="flex flex-col gap-3 rounded-[24px] bg-white p-5">
         <h2 className="font-judul text-lg font-medium">Guru ({guru.length})</h2>
-        <p className="text-[13px] text-muted">Kirim link ke setiap guru. Guru membuka link lalu menekan &ldquo;Aktifkan pengingat&rdquo;.</p>
+        <p className="text-[13px] text-muted">
+          Kirim link ke setiap guru. Guru membuka link lalu menekan &ldquo;Aktifkan pengingat&rdquo;. Satu guru seharusnya satu
+          kelas: tanda &ldquo;Lebih dari 1 kelas&rdquo; berarti ada siswi yang mungkin salah mengisi nomor wali kelas.
+        </p>
+        {guruCampur > 0 && (
+          <p className="rounded-2xl bg-peach p-3 text-sm font-semibold">
+            {guruCampur} guru punya siswi dari lebih dari satu kelas. Cek siswinya, lalu minta yang salah memperbaiki nomor guru lewat Profil → Ubah.
+          </p>
+        )}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="text-muted">
-              <tr><th className="py-2 pr-3">Nama</th><th className="pr-3">Nomor</th><th className="pr-3">Siswi</th><th className="pr-3">Status</th><th /></tr>
+              <tr><th className="py-2 pr-3">Nama</th><th className="pr-3">Nomor</th><th className="pr-3">Siswi</th><th className="pr-3">Kelas</th><th className="pr-3">Status</th><th /></tr>
             </thead>
             <tbody>
               {guru.map((g) => {
                 const n = jumlahSiswiPerPenerima.get(g.id) ?? 0;
+                const kelas = [...(kelasPerGuru.get(g.id)?.values() ?? [])].sort((a, b) => b.n - a.n);
                 const link = `${appUrl}/o/${g.token}`;
                 const wa = `https://wa.me/${g.no_wa}?text=${encodeURIComponent(teksUndanganGuru(g.nama, n, link))}`;
                 return (
@@ -285,6 +308,10 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
                     <td className="py-2 pr-3 font-semibold">{g.nama || "—"}</td>
                     <td className="pr-3">{tampilNomor(g.no_wa)}</td>
                     <td className="pr-3">{n}</td>
+                    <td className="pr-3">
+                      {kelas.length === 0 ? "—" : kelas.map((k) => `${k.label} (${k.n})`).join(", ")}
+                      {kelas.length > 1 && <span className="chip ml-1.5 bg-peach font-bold text-berry">Lebih dari 1 kelas</span>}
+                    </td>
                     <td className="pr-3">{g.berhenti ? "Berhenti" : pushPenerima.has(g.id) ? "Push aktif" : "Belum aktif"}</td>
                     <td className="py-1.5 text-right whitespace-nowrap">
                       <a href={wa} target="_blank" rel="noopener noreferrer" className="mr-3 font-bold">Kirim via WA</a>
