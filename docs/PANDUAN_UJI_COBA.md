@@ -17,7 +17,7 @@ Data login tidak ditulis di file ini karena repo bersifat publik. Semua kredensi
 | PIN | ada di `.env.local` → `UJI_SISWI_PIN` |
 | Nama | Siswi UJI COBA · XI IPA 1 · SMA Uji Coba |
 | Usia | 16 tahun |
-| Skrining | 5L dan teh/kopi sudah terisi |
+| Skrining | 5L dan kebiasaan makan sudah terisi |
 | Jadwal | Sama untuk semua siswi: setiap **Rabu** jam **07.00** |
 
 Akun ini dipakai bersama. Kalau Anda ingin menguji alur pendaftaran dari awal, **daftar akun baru** memakai nomor WhatsApp Anda sendiri (lihat Skenario A).
@@ -44,7 +44,7 @@ Akun ini dipakai bersama. Kalau Anda ingin menguji alur pendaftaran dari awal, *
 SISWI
   Daftar (nama, kelas, sekolah, nomor WA, PIN, persetujuan)
     → Kontak orang tua & guru
-    → Skrining (5L, teh & kopi) — sekali saja, tidak memengaruhi jadwal
+    → Skrining (5L, kebiasaan makan) — sekali saja, tidak memengaruhi jadwal
     → Aktifkan pengingat + kirim link ke orang tua via WhatsApp
     → KALENDER: centang "Sudah minum TTD" di hari jadwal
 
@@ -86,7 +86,7 @@ Kerjakan berurutan dan centang yang berhasil. Kolom "Hasil yang diharapkan" adal
 | A3 | Centang persetujuan → **Daftar & lanjut** | Pindah ke halaman kontak (Langkah 2) | ☐ |
 | A4 | Isi nomor orang tua **sama** dengan nomor sendiri | Muncul peringatan, tidak bisa lanjut | ☐ |
 | A5 | Isi nomor orang tua yang benar (guru boleh dikosongkan) → **Simpan & lanjut** | Pindah ke skrining (Langkah 3) | ☐ |
-| A6 | Halaman skrining | Hanya pertanyaan 5L dan teh/kopi; **tidak ada** isian Hb, diagnosis anemia, sarapan, skor, atau kategori | ☐ |
+| A6 | Halaman skrining | Pertanyaan 5L dan kebiasaan makan (zat besi, teh/kopi, diet, vitamin C); **tidak ada** isian Hb, diagnosis anemia, sarapan, skor, atau kategori | ☐ |
 | A7 | Jawab semua → **Simpan & lanjut** | Halaman "Satu langkah lagi" (Langkah 4) | ☐ |
 | A8 | **Lihat kalenderku** | Kalender dengan jadwal setiap Rabu | ☐ |
 | A9 | Buka lagi `/mulai/skrining` | Langsung kembali ke kalender (skrining hanya sekali) | ☐ |

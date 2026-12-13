@@ -86,7 +86,7 @@ export function FormSkrining() {
         ))}
 
         <div className="flex flex-col gap-1 pt-2">
-          <h2 className="text-lg font-semibold">Kebiasaan minummu</h2>
+          <h2 className="text-lg font-semibold">Kebiasaan makanmu</h2>
         </div>
         {POLA_MAKAN.map((q) => (
           <fieldset key={q.kolom} className="kartu flex flex-col gap-3">

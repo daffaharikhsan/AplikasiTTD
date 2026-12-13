@@ -26,7 +26,7 @@ const EKSPOR = [
   ["kepatuhan-harian", "Kepatuhan harian (per siswi per jadwal)"],
   ["kepatuhan-siswi", "Rekap kepatuhan per siswi"],
   ["siswi", "Data siswi"],
-  ["skrining", "Skrining (5L, teh & kopi)"],
+  ["skrining", "Skrining (5L, pola makan)"],
   ["haid", "Periode haid"],
   ["notifikasi", "Log notifikasi"],
   ["edukasi-siswi", "Akses edukasi per siswi"],
@@ -113,7 +113,7 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
     { label: "Kepatuhan total", nilai: persen(totalMinum, totalJadwal), ket: `${totalMinum}/${totalJadwal} jadwal` },
     { label: "Siswi patuh ≥ 80%", nilai: `${patuh80}`, ket: persen(patuh80, rekap.length) },
     { label: "Pesan ortu/guru terkirim", nilai: persen(terkirimOrtuGuru, logOrtuGuru.length), ket: `${terkirimOrtuGuru}/${logOrtuGuru.length} · target ≥ 95%` },
-    { label: "Skrining 5L & teh/kopi lengkap", nilai: `${skrining5LLengkap}`, ket: `${persen(skrining5LLengkap, siswi.length)} · target ≥ 90%` },
+    { label: "Skrining 5L & pola makan lengkap", nilai: `${skrining5LLengkap}`, ket: `${persen(skrining5LLengkap, siswi.length)} · target ≥ 90%` },
     { label: "Buka edukasi ≥ 1 topik", nilai: `${sudahEdu.length}`, ket: `${persen(sudahEdu.length, siswi.length)} · target semua siswi` },
     { label: "Push aktif", nilai: `${pushSiswi.size} siswi`, ket: `${ortu.filter((o) => pushPenerima.has(o.id)).length}/${ortu.length} ortu · ${guru.filter((g) => pushPenerima.has(g.id)).length}/${guru.length} guru` },
   ];

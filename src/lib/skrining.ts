@@ -19,8 +19,18 @@ export const GEJALA_5L = [
   { kolom: "g_lalai", nama: "Lalai", tanya: "Apakah kamu sulit berkonsentrasi atau mudah lupa?" },
 ] as const;
 
-/** Hanya teh & kopi: ada pedomannya (Kemenkes 2023, hlm. 27–28). */
+/** Kebiasaan makan (deskriptif). Pertanyaan sarapan dihapus sesuai PRD; yang lain dipertahankan atas keputusan klien. */
 export const POLA_MAKAN = [
+  {
+    kolom: "makan_zat_besi",
+    tanya: "Seberapa sering kamu makan sumber zat besi (daging merah, hati, bayam, kacang-kacangan) dalam seminggu?",
+    opsi: [
+      { nilai: "tidak_pernah", label: "Tidak pernah" },
+      { nilai: "1_2x", label: "1–2x" },
+      { nilai: "3_4x", label: "3–4x" },
+      { nilai: "5x_lebih", label: "≥5x" },
+    ],
+  },
   {
     kolom: "teh_kopi_saat_makan",
     tanya: "Apakah kamu sering minum teh atau kopi bersamaan dengan makan utama?",
@@ -29,7 +39,24 @@ export const POLA_MAKAN = [
       { nilai: "tidak", label: "Tidak" },
     ],
   },
+  {
+    kolom: "diet_pembatasan",
+    tanya: "Apakah kamu sedang menjalani diet pembatasan makan (termasuk untuk menurunkan berat badan)?",
+    opsi: [
+      { nilai: "ya", label: "Ya" },
+      { nilai: "tidak", label: "Tidak" },
+    ],
+  },
+  {
+    kolom: "vitamin_c_saat_makan",
+    tanya: "Apakah kamu makan buah atau sumber vitamin C bersamaan dengan makan utama?",
+    opsi: [
+      { nilai: "ya", label: "Ya" },
+      { nilai: "tidak", label: "Tidak" },
+      { nilai: "tidak_tahu", label: "Tidak tahu" },
+    ],
+  },
 ] as const;
 
 /** Kolom ya/tidak yang disimpan sebagai boolean di database. */
-export const KOLOM_BOOLEAN = new Set(["teh_kopi_saat_makan"]);
+export const KOLOM_BOOLEAN = new Set(["teh_kopi_saat_makan", "diet_pembatasan"]);

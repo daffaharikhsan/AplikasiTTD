@@ -11,7 +11,7 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 
 | Siapa | Yang dilakukan |
 |---|---|
-| Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining (5L, teh & kopi; sekali saja) → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
+| Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining (5L & kebiasaan makan; sekali saja) → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
 | Orang tua/wali | Menerima link dari siswi lewat WhatsApp → buka → "Aktifkan pengingat". Tanpa akun |
 | Guru | Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari, termasuk pengingat sebelum pulang |
 | Peneliti | Halaman `/peneliti`: statistik KPI, daftar guru + link undangan, tanda consent kertas, ekspor CSV |
@@ -23,7 +23,7 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 
 Pengingat berhenti setelah siswi mencentang. Maksimal 2 pesan/hari per ortu (guru tidak dibatasi, tiap siswi hanya masuk sekali per tahap). Semua pengingat dikirim lewat push notification. WhatsApp hanya dipakai siswi/peneliti untuk membagikan link secara manual (tombol "Kirim link via WhatsApp").
 
-**Jadwal** (PRD Perubahan Skrining dan Pengingat TTD, 13 Des 2026): seragam untuk semua siswi, 1 tablet seminggu sekali setiap Rabu (bisa diubah di `pengaturan`). Tidak ada isian Hb, diagnosis, atau kategori anemia; skrining 5L dan teh/kopi hanya deskriptif dan tidak memengaruhi jadwal. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
+**Jadwal** (PRD Perubahan Skrining dan Pengingat TTD, 13 Des 2026): seragam untuk semua siswi, 1 tablet seminggu sekali setiap Rabu (bisa diubah di `pengaturan`). Tidak ada isian Hb, diagnosis, atau kategori anemia; skrining 5L dan kebiasaan makan (zat besi, teh/kopi, diet, vitamin C; tanpa sarapan) hanya deskriptif dan tidak memengaruhi jadwal. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
 
 ---
 

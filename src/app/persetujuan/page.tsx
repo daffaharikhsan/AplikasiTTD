@@ -21,7 +21,7 @@ export default function Persetujuan() {
         </p>
         <h2>Yang kamu lakukan</h2>
         <ul>
-          <li>Mengisi data diri, nomor orang tua/wali dan guru, serta skrining singkat (gejala 5L dan kebiasaan minum teh/kopi).</li>
+          <li>Mengisi data diri, nomor orang tua/wali dan guru, serta skrining singkat (gejala 5L dan kebiasaan makan).</li>
           <li>Mencentang &ldquo;Sudah minum TTD&rdquo; setiap jadwal selama masa penelitian.</li>
           <li>Mengisi kuesioner sebelum dan sesudah penelitian.</li>
         </ul>

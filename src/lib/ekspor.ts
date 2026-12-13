@@ -32,7 +32,7 @@ export const EKSPOR: Record<string, DefEkspor> = {
   skrining: {
     judul: "Skrining",
     sumber: "skrining",
-    kolom: "id, siswi_id, g_lesu, g_letih, g_lemah, g_lelah, g_lalai, skor_5l, teh_kopi_saat_makan, created_at",
+    kolom: "id, siswi_id, g_lesu, g_letih, g_lemah, g_lelah, g_lalai, skor_5l, makan_zat_besi, teh_kopi_saat_makan, diet_pembatasan, vitamin_c_saat_makan, created_at",
     urut: [{ kolom: "created_at" }],
   },
   haid: {

@@ -72,7 +72,7 @@ export async function simpanSkrining(_: HasilForm, fd: FormData): Promise<HasilF
   }
   for (const q of POLA_MAKAN) {
     const v = ambil(fd, q.kolom);
-    if (!q.opsi.some((o) => o.nilai === v)) return { galat: "Jawab dulu semua pertanyaan kebiasaan minum." };
+    if (!q.opsi.some((o) => o.nilai === v)) return { galat: "Jawab dulu semua pertanyaan kebiasaan makan." };
     jawaban[q.kolom] = KOLOM_BOOLEAN.has(q.kolom) ? v === "ya" : v;
   }
 
