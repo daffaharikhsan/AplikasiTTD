@@ -7,6 +7,7 @@ import { saatLokal, jamKeMenit, menitKeJam, formatTanggalPanjang, tambahHari, NA
 import { terjadwal, jadwalBerikutnya } from "@/lib/jadwal";
 import { namaDepan } from "@/lib/pesan";
 import { zonaSiswi } from "@/lib/zona";
+import { semuaBaris, semuaBarisPerId } from "@/lib/supabase/semua";
 import { AktifkanNotifikasi } from "@/components/aktifkan-notifikasi";
 import { Logo } from "@/components/ui";
 import { IkonCentang } from "@/components/ikon";
@@ -61,19 +62,30 @@ export default async function HalamanPenerima({ params }: PageProps<"/o/[token]"
   // Tanggal di kepala halaman memakai zona sekolah; status tiap siswi memakai zona HP siswi
   const hariIni = saatLokal(cfg.zonaWaktu).tanggal;
   const db = supabaseAdmin();
-  const { data: relasi } = await db
-    .from("siswi_penerima")
-    .select("siswi:siswi_id (id, nama, kelas, mulai_tanggal, zona_waktu)")
-    .eq("penerima_id", p.id);
-  const daftar = (relasi ?? [])
+  // Dibaca per halaman: PostgREST memotong hasil di 1000 baris tanpa error
+  const relasi = await semuaBaris<{ siswi: unknown }>((dari, sampai) =>
+    db
+      .from("siswi_penerima")
+      .select("siswi:siswi_id (id, nama, kelas, mulai_tanggal, zona_waktu)")
+      .eq("penerima_id", p.id)
+      .order("siswi_id")
+      .range(dari, sampai),
+  );
+  const daftar = relasi
     .map((r) => r.siswi as unknown as SiswiRingkas | null)
     .filter((s): s is SiswiRingkas => Boolean(s));
   const ids = daftar.map((s) => s.id);
   const dari7 = tambahHari(hariIni, -7);
-  const { data: konsumsi } = ids.length
-    ? await db.from("konsumsi").select("siswi_id, tanggal").in("siswi_id", ids).gte("tanggal", dari7)
-    : { data: [] };
-  const sudah = new Set((konsumsi ?? []).map((k) => `${k.siswi_id}:${k.tanggal}`));
+  const konsumsi = await semuaBarisPerId<{ siswi_id: string; tanggal: string }>(ids, (bagian, dari, sampai) =>
+    db
+      .from("konsumsi")
+      .select("siswi_id, tanggal")
+      .in("siswi_id", bagian)
+      .gte("tanggal", dari7)
+      .order("id")
+      .range(dari, sampai),
+  );
+  const sudah = new Set(konsumsi.map((k) => `${k.siswi_id}:${k.tanggal}`));
 
   const guru = p.peran === "guru";
   const jam = menitKeJam(jamKeMenit(cfg.jamMinum));

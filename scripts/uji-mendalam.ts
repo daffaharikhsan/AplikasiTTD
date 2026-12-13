@@ -113,11 +113,15 @@ async function ujiBatas1000() {
   // Jadwal mingguan sejak 2000 → > 1000 baris di view harian
   const s = await buatSiswi({ mulai_tanggal: "2000-01-01" });
   const total = (await admin.from("rekap_kepatuhan_harian").select("tanggal", { count: "exact", head: true }).eq("siswi_id", s.id)).count ?? 0;
-  const r = await admin.from("rekap_kepatuhan_harian").select("tanggal").eq("siswi_id", s.id);
-  catat(B, "Query tanpa .range() mengembalikan semua baris",
-    (r.data?.length ?? 0) === total,
-    `ada ${total} baris, yang dikembalikan ${r.data?.length} → Supabase memotong diam-diam di 1000 (tanpa error). ` +
-    `ambilSemua() sudah menangani ini, tetapi query di pengingat.ts dan /o/[token] tidak.`);
+  const mentah = await admin.from("rekap_kepatuhan_harian").select("tanggal").eq("siswi_id", s.id);
+  const { semuaBaris } = await import("../src/lib/supabase/semua");
+  const r = await semuaBaris((dari, sampai) =>
+    admin.from("rekap_kepatuhan_harian").select("tanggal").eq("siswi_id", s.id).order("tanggal").range(dari, sampai));
+  catat(B, "Helper semuaBaris (dipakai pengingat.ts & /o/[token]) mengembalikan semua baris",
+    r.length === total,
+    `ada ${total} baris · semuaBaris: ${r.length} · query biasa tanpa .range(): ${mentah.data?.length} (Supabase memotong di 1000 tanpa error)`);
+  // Hapus sekarang: siswi ini (mulai 2000, tanpa centang) akan ikut diproses di uji cron 2020
+  await admin.auth.admin.deleteUser(s.id);
 }
 
 async function ujiCronSkala() {
@@ -217,8 +221,8 @@ async function ujiPush(httpHidup: boolean) {
   const dtk = ((performance.now() - t0) / 1000).toFixed(1);
   catat(B, "Satu endpoint push yang tidak menjawab tidak menghentikan pengiriman ke siswi lain",
     hasil === "selesai",
-    `${hasil} setelah ${dtk} dtk (batas uji ${BATAS / 1000} dtk). Pengiriman berurutan + tanpa timeout → cron (maxDuration 60 dtk) bisa habis waktu; ` +
-    `log_notifikasi baru ditulis di akhir sehingga ikut hilang.`);
+    `${hasil} setelah ${dtk} dtk (batas uji ${BATAS / 1000} dtk). Tiap kiriman push dibatasi waktunya; ` +
+    `mesin pengingat juga berhenti mengklaim siswi baru setelah 40 dtk dan menyimpan log bertahap.`);
   server.close(); // koneksi yang menggantung ikut berakhir saat proses keluar
 }
 
