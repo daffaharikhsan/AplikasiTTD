@@ -283,7 +283,7 @@ async function ujiRateLimitLogin() {
   catat(B, "40 login dengan PIN BENAR dari satu alamat IP semuanya berhasil",
     dibatasi === 0,
     `${ok} berhasil, ${dibatasi} ditolak rate limit (mulai login ke-${keKe || "-"}). Form masuk/daftar memanggil Supabase dari server aplikasi, ` +
-    `jadi satu kelas yang login bersamaan berbagi kuota ini; penolakan ditampilkan sebagai "Nomor atau PIN salah".`);
+    `jadi satu kelas yang login bersamaan berbagi kuota ini (aplikasi menampilkan "Terlalu banyak yang mencoba masuk…"; naikkan batasnya di Supabase → Authentication → Rate Limits).`);
 }
 
 // ---------- Main ----------

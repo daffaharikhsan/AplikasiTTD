@@ -9,6 +9,15 @@ export type HasilForm = { galat?: string; nilai?: Record<string, string> } | und
 
 const ambil = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
+/**
+ * Ditolak rate limit Supabase Auth (bukan PIN salah). Login lewat server aplikasi, jadi
+ * semua siswi berbagi satu kuota per IP server; jangan tampilkan sebagai "PIN salah".
+ */
+const kenaBatas = (e: { status?: number; code?: string; message?: string }) =>
+  e.status === 429 || /rate.?limit/i.test(e.code ?? "") || /rate limit|too many/i.test(e.message ?? "");
+
+const PESAN_BATAS = "Terlalu banyak yang mencoba masuk bersamaan. Tunggu 5 menit, lalu coba lagi.";
+
 export async function daftar(_: HasilForm, fd: FormData): Promise<HasilForm> {
   const nilai = {
     nama: ambil(fd, "nama"),
@@ -70,6 +79,8 @@ export async function daftar(_: HasilForm, fd: FormData): Promise<HasilForm> {
 
   const supabase = await supabaseSesi();
   const { error: galatMasuk } = await supabase.auth.signInWithPassword({ email, password: pin });
+  if (galatMasuk && kenaBatas(galatMasuk))
+    return { galat: "Akunmu sudah dibuat. " + PESAN_BATAS + " Masuk dengan nomor & PIN-mu.", nilai };
   if (galatMasuk) return { galat: "Akun dibuat, tapi gagal masuk. Coba masuk manual.", nilai };
 
   redirect("/mulai/kontak");
@@ -84,6 +95,7 @@ export async function masuk(_: HasilForm, fd: FormData): Promise<HasilForm> {
 
   const supabase = await supabaseSesi();
   const { error } = await supabase.auth.signInWithPassword({ email: emailDariNomor(noWa), password: pin });
+  if (error && kenaBatas(error)) return { galat: PESAN_BATAS, nilai };
   if (error) return { galat: "Nomor atau PIN salah. Lupa PIN? Hubungi peneliti.", nilai };
   redirect("/");
 }
