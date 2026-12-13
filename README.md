@@ -30,7 +30,7 @@ Pengingat berhenti setelah siswi mencentang. Maksimal 2 pesan/hari per ortu (gur
 ## Cara memasang (sekali saja)
 
 ### 1. Supabase
-1. Buka project Supabase → **SQL Editor** → New query → jalankan berkas di [`supabase/migrations/`](supabase/migrations/) **berurutan** (0001, 0003, 0004, 0005, 0006; 0002 di langkah 4) → **Run**.
+1. Buka project Supabase → **SQL Editor** → New query → jalankan berkas di [`supabase/migrations/`](supabase/migrations/) **berurutan** (0001, 0003, 0004, 0005, 0006, 0007; 0002 di langkah 4) → **Run**.
 2. Buka **Project Settings → API**, lalu catat `Project URL`, `anon public key`, dan `service_role key`.
 
 Tidak perlu mengubah pengaturan Auth: akun siswi dibuat server dalam keadaan sudah terkonfirmasi.
@@ -97,6 +97,8 @@ Di halaman `/peneliti` tersedia tombol ekspor CSV. Yang terpenting:
 - **Kepatuhan harian**: satu baris per siswi per tanggal jadwal (`diminum` 1/0, jam centang, sedang haid).
 - **Rekap kepatuhan per siswi**: jumlah jadwal, jumlah diminum, persen.
 - **Log notifikasi**: untuk KPI "pesan terkirim ≥ 95%".
+
+Di semua file ekspor, ID acak diganti **kode peserta** singkat yang tetap: siswi `S001`, `S002`, … (urut waktu daftar), orang tua `O…`, guru `G…` (kolom `kode_siswi`, `kode_penerima`). Kode tidak berubah walau ada siswi lain yang dihapus, jadi aman dipakai untuk menggabungkan sheet.
 
 Data yang sama juga tersedia sebagai view `rekap_kepatuhan_harian` dan `rekap_kepatuhan_siswi` di Supabase.
 

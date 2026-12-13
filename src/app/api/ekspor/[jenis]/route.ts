@@ -1,6 +1,6 @@
 import { penelitiMasuk } from "@/lib/peneliti";
 import { ambilPengaturan } from "@/lib/pengaturan";
-import { EKSPOR, TIPE_XLSX, ambilData, bukuKerja, buatCsv, daftarKolom, tambahSheet } from "@/lib/ekspor";
+import { EKSPOR, TIPE_XLSX, ambilData, ambilPetaKode, bukuKerja, buatCsv, daftarKolom, tambahSheet } from "@/lib/ekspor";
 
 export const maxDuration = 60;
 
@@ -22,7 +22,8 @@ export async function GET(req: Request, ctx: RouteContext<"/api/ekspor/[jenis]">
   if (jenis === "semua") {
     const { zonaWaktu } = await ambilPengaturan();
     const wb = bukuKerja();
-    const hasil = await Promise.all(Object.values(EKSPOR).map(async (d) => ({ d, baris: await ambilData(d) })));
+    const peta = await ambilPetaKode();
+    const hasil = await Promise.all(Object.values(EKSPOR).map(async (d) => ({ d, baris: await ambilData(d, peta) })));
     for (const { d, baris } of hasil) tambahSheet(wb, d.judul, daftarKolom(d), baris, zonaWaktu);
     const buf = await wb.xlsx.writeBuffer();
     return new Response(buf as ArrayBuffer, { headers: header(TIPE_XLSX, `ttd-semua-data-${tanggal}.xlsx`) });

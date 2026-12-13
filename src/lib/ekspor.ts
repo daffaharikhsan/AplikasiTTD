@@ -73,10 +73,70 @@ export const EKSPOR: Record<string, DefEkspor> = {
   },
 };
 
-export const daftarKolom = (d: DefEkspor) => d.kolom.split(",").map((k) => k.trim());
+const kolomSumber = (d: DefEkspor) => d.kolom.split(",").map((k) => k.trim());
 
-export async function ambilData(d: DefEkspor) {
-  return ambilSemua<Record<string, unknown>>(d.sumber, d.kolom, d.urut);
+// ---------------- Kode peserta ----------------
+// ID asli (uuid) panjang & acak; di file ekspor diganti kode singkat yang tetap:
+// siswi S001, orang tua O001, guru G001 (kolom no_peserta / no_penerima, migrasi 0007).
+
+const pad = (n: number) => String(n).padStart(3, "0");
+export const kodeSiswi = (n: number | null | undefined) => (n == null ? null : `S${pad(n)}`);
+export const kodePenerima = (peran: string, n: number | null | undefined) =>
+  n == null ? null : `${peran === "guru" ? "G" : "O"}${pad(n)}`;
+
+export type PetaKode = { siswi: Map<string, string>; penerima: Map<string, string> };
+
+export async function ambilPetaKode(): Promise<PetaKode> {
+  try {
+    const [s, p] = await Promise.all([
+      ambilSemua<{ id: string; no_peserta: number | null }>("siswi", "id, no_peserta", [{ kolom: "id" }]),
+      ambilSemua<{ id: string; peran: string; no_penerima: number | null }>("penerima", "id, peran, no_penerima", [{ kolom: "id" }]),
+    ]);
+    const siswi = new Map<string, string>();
+    for (const r of s) { const k = kodeSiswi(r.no_peserta); if (k) siswi.set(r.id, k); }
+    const penerima = new Map<string, string>();
+    for (const r of p) { const k = kodePenerima(r.peran, r.no_penerima); if (k) penerima.set(r.id, k); }
+    return { siswi, penerima };
+  } catch {
+    // Migrasi 0007 belum dijalankan: ekspor tetap jalan dengan ID asli.
+    return { siswi: new Map(), penerima: new Map() };
+  }
+}
+
+type JenisId = "siswi" | "penerima" | "siswi_daftar" | null;
+function jenisId(d: DefEkspor, k: string): JenisId {
+  if (k === "siswi_id" || (k === "id" && d.sumber === "siswi")) return "siswi";
+  if (k === "penerima_id" || (k === "id" && d.sumber === "penerima")) return "penerima";
+  if (k === "siswi_ids") return "siswi_daftar";
+  return null;
+}
+const NAMA_KODE: Record<Exclude<JenisId, null>, string> = {
+  siswi: "kode_siswi",
+  penerima: "kode_penerima",
+  siswi_daftar: "kode_siswi_ringkasan",
+};
+
+/** Nama kolom di file ekspor (kolom ID diganti kode_siswi / kode_penerima). */
+export const daftarKolom = (d: DefEkspor) =>
+  kolomSumber(d).map((k) => {
+    const j = jenisId(d, k);
+    return j ? NAMA_KODE[j] : k;
+  });
+
+export async function ambilData(d: DefEkspor, peta?: PetaKode) {
+  const [baris, kode] = await Promise.all([
+    ambilSemua<Record<string, unknown>>(d.sumber, d.kolom, d.urut),
+    peta ?? ambilPetaKode(),
+  ]);
+  const sumber = kolomSumber(d);
+  const keluar = daftarKolom(d);
+  const ganti = (j: JenisId, v: unknown): unknown => {
+    if (j === "siswi") return kode.siswi.get(v as string) ?? v;
+    if (j === "penerima") return kode.penerima.get(v as string) ?? v;
+    if (j === "siswi_daftar") return Array.isArray(v) ? v.map((x) => kode.siswi.get(x) ?? x) : v;
+    return v;
+  };
+  return baris.map((r) => Object.fromEntries(sumber.map((k, i) => [keluar[i], ganti(jenisId(d, k), r[k])])));
 }
 
 // ---------------- CSV ----------------
