@@ -11,7 +11,7 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 
 | Siapa | Yang dilakukan |
 |---|---|
-| Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → skrining (5L & kebiasaan makan; sekali saja) → aktifkan notifikasi → centang "Sudah minum TTD" di kalender |
+| Siswi | Daftar (nomor WA + PIN) → kontak ortu & guru → aktifkan notifikasi & kirim link ortu → skrining (5L, teh/kopi, kebiasaan makan; sekali saja) → layar "Jawabanmu sudah tersimpan" → "Mulai" → centang "Sudah minum TTD" di kalender |
 | Orang tua/wali | Menerima link dari siswi lewat WhatsApp → buka → "Aktifkan pengingat". Tanpa akun |
 | Guru | Dikenali dari nomor WA; setiap guru punya link sendiri dan hanya melihat siswi yang mengisi nomornya. Menerima link dari peneliti (halaman `/peneliti`) → buka → "Aktifkan pengingat". Menerima **ringkasan** siswi yang belum minum, hanya di jam sekolah; tiap siswi masuk sekali per tahap per hari, termasuk pengingat sebelum pulang |
 | Peneliti | Halaman `/peneliti`: statistik KPI, daftar guru + link undangan + kelas siswi per guru (tanda bila satu guru terhubung ke lebih dari satu kelas), tanda consent kertas, ekspor CSV |
@@ -23,14 +23,14 @@ Membuat akun uji & menghapus data uji: [docs/AKUN_DAN_DATA_UJI.md](docs/AKUN_DAN
 
 Pengingat berhenti setelah siswi mencentang. Maksimal 2 pesan/hari per ortu (guru tidak dibatasi, tiap siswi hanya masuk sekali per tahap). Semua pengingat dikirim lewat push notification. WhatsApp hanya dipakai siswi/peneliti untuk membagikan link secara manual (tombol "Kirim link via WhatsApp").
 
-**Jadwal** (PRD Perubahan Skrining dan Pengingat TTD, 13 Des 2026): seragam untuk semua siswi, 1 tablet seminggu sekali setiap Rabu (bisa diubah di `pengaturan`). Tidak ada isian Hb, diagnosis, atau kategori anemia; skrining 5L dan kebiasaan makan (zat besi, teh/kopi, diet, vitamin C; tanpa sarapan) hanya deskriptif dan tidak memengaruhi jadwal. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
+**Jadwal** (PRD Perubahan Skrining dan Pengingat TTD, 13 Des 2026): seragam untuk semua siswi, 1 tablet seminggu sekali setiap Rabu (bisa diubah di `pengaturan`). Tidak ada isian Hb, diagnosis, atau kategori anemia; skrining 5L dan kebiasaan makan (teh/kopi setelah makan dengan skala sama seperti 5L, zat besi, diet, vitamin C; tanpa sarapan) disimpan per butir tanpa skor total atau kategori, dan tidak memengaruhi jadwal. Setelah skrining, layar konfirmasi menampilkan pesan yang sama untuk semua siswi (Tabel 1 spesifikasi skrining), hanya mengulang butir yang dijawab Kadang/Sering. Fitur catat haid sudah dihapus (tabel `periode_haid` tetap ada untuk data lama).
 
 ---
 
 ## Cara memasang (sekali saja)
 
 ### 1. Supabase
-1. Buka project Supabase → **SQL Editor** → New query → jalankan berkas di [`supabase/migrations/`](supabase/migrations/) **berurutan** (0001, 0003, 0004, 0005, 0006, 0007; 0002 di langkah 4) → **Run**.
+1. Buka project Supabase → **SQL Editor** → New query → jalankan berkas di [`supabase/migrations/`](supabase/migrations/) **berurutan** (0001, 0003, 0004, 0005, 0006, 0007, 0008; 0002 di langkah 4) → **Run**.
 2. Buka **Project Settings → API**, lalu catat `Project URL`, `anon public key`, dan `service_role key`.
 
 Tidak perlu mengubah pengaturan Auth: akun siswi dibuat server dalam keadaan sudah terkonfirmasi.

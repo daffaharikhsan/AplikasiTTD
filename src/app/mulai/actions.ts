@@ -7,7 +7,7 @@ import { normalisasiNomor } from "@/lib/telepon";
 import { ambilPengaturan } from "@/lib/pengaturan";
 import { saatLokal } from "@/lib/waktu";
 import { zonaSiswi } from "@/lib/zona";
-import { GEJALA_5L, KOLOM_BOOLEAN, POLA_MAKAN } from "@/lib/skrining";
+import { GEJALA_5L, KOLOM_BOOLEAN, POLA_MAKAN, TEH_KOPI } from "@/lib/skrining";
 
 export type HasilForm = { galat?: string } | undefined;
 const ambil = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -70,6 +70,9 @@ export async function simpanSkrining(_: HasilForm, fd: FormData): Promise<HasilF
     if (!["0", "1", "2"].includes(v)) return { galat: `Jawab dulu pertanyaan "${g.nama}".` };
     jawaban[g.kolom] = Number(v);
   }
+  const tk = ambil(fd, TEH_KOPI.kolom);
+  if (!["0", "1", "2"].includes(tk)) return { galat: "Jawab dulu pertanyaan teh atau kopi." };
+  jawaban[TEH_KOPI.kolom] = Number(tk);
   for (const q of POLA_MAKAN) {
     const v = ambil(fd, q.kolom);
     if (!q.opsi.some((o) => o.nilai === v)) return { galat: "Jawab dulu semua pertanyaan kebiasaan makan." };
@@ -89,5 +92,5 @@ export async function simpanSkrining(_: HasilForm, fd: FormData): Promise<HasilF
     .eq("id", s.id);
   if (e2) return { galat: "Gagal menyimpan: " + e2.message };
 
-  redirect("/mulai/aktifkan");
+  redirect("/mulai/tersimpan");
 }

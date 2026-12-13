@@ -15,7 +15,8 @@ export type Siswi = {
   jumlah_kontak: number;
 };
 
-export type Langkah = "kontak" | "skrining" | "selesai";
+/** Urutan onboarding: kontak → aktifkan pengingat (+ kirim link ortu) → skrining → konfirmasi → beranda. */
+export type Langkah = "kontak" | "aktifkan" | "selesai";
 
 /** Siswi yang login (satu kali per permintaan). Jika belum login → /masuk. */
 export const siswiLogin = cache(async (): Promise<Siswi> => {
@@ -37,13 +38,13 @@ export const siswiLogin = cache(async (): Promise<Siswi> => {
 
 export function langkahBerikutnya(s: Siswi): Langkah {
   if (!s.jumlah_kontak) return "kontak";
-  if (!s.mulai_tanggal) return "skrining";
+  if (!s.mulai_tanggal) return "aktifkan"; // halaman aktifkan berlanjut ke skrining
   return "selesai";
 }
 
 export const URL_LANGKAH: Record<Langkah, string> = {
   kontak: "/mulai/kontak",
-  skrining: "/mulai/skrining",
+  aktifkan: "/mulai/aktifkan",
   selesai: "/kalender",
 };
 

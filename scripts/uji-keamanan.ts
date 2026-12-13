@@ -123,7 +123,7 @@ async function serangSupabase(korban: { id: string }, penyerang: { email: string
   const u3 = await s.from("siswi").update({ nama: "dibajak" }).eq("id", korban.id).select(); if ((u3.data?.length ?? 0) > 0) ubah.push("mengubah siswi lain");
   const i1 = await s.from("konsumsi").insert({ siswi_id: penyerang.id, tanggal: "2020-01-01" }); if (!i1.error) ubah.push("centang tanggal bebas langsung ke DB");
   const i2 = await s.from("konsumsi").insert({ siswi_id: korban.id, tanggal: "2020-01-02" }); if (!i2.error) ubah.push("centang atas nama siswi lain");
-  const i3 = await s.from("skrining").insert({ siswi_id: penyerang.id, g_lesu: 2, teh_kopi_saat_makan: true }); if (!i3.error) ubah.push("skrining palsu langsung ke DB");
+  const i3 = await s.from("skrining").insert({ siswi_id: penyerang.id, g_lesu: 2, teh_kopi_setelah_makan: 2 }); if (!i3.error) ubah.push("skrining palsu langsung ke DB");
   const d1 = await s.from("periode_haid").delete().eq("siswi_id", korban.id).select(); if ((d1.data?.length ?? 0) > 0) ubah.push("hapus data siswi lain");
   catat(L, "Siswi yang login tidak bisa memalsukan/mengubah data langsung ke database", ubah.length === 0, ubah.join(", ") || "7 serangan ditolak (semua penulisan wajib lewat server)");
 }
@@ -146,7 +146,7 @@ async function bruteForcePin(email: string) {
 async function serangHttp(tokenKorban: string, penelitiCookie: string | null) {
   const L = "HTTP";
   // 3.1 Halaman siswi tanpa login
-  const halaman = ["/kalender", "/profil", "/pengingat", "/edukasi", "/edukasi/anemia", "/mulai", "/mulai/kontak", "/mulai/skrining", "/mulai/aktifkan"];
+  const halaman = ["/kalender", "/profil", "/pengingat", "/edukasi", "/edukasi/anemia", "/mulai", "/mulai/kontak", "/mulai/skrining", "/mulai/aktifkan", "/mulai/tersimpan"];
   const r1 = await pool(6, halaman.map((p) => () => minta(p)));
   // Dialihkan lewat header 3xx, atau (karena loading.tsx men-stream respons) lewat pengalihan di dalam halaman
   const dialihkan = (r: Awaited<ReturnType<typeof minta>>) =>
@@ -299,7 +299,7 @@ async function cronSerentak() {
   let sisa = -1;
   try {
     const korban = await buatSiswi(XSS_NAMA, { mulai_tanggal: "2026-01-05", zona_waktu: "Asia/Jakarta" });
-    await admin.from("skrining").insert({ siswi_id: korban.id, g_lesu: 0, g_letih: 0, g_lemah: 0, g_lelah: 0, g_lalai: 0, teh_kopi_saat_makan: false });
+    await admin.from("skrining").insert({ siswi_id: korban.id, g_lesu: 0, g_letih: 0, g_lemah: 0, g_lelah: 0, g_lalai: 0, teh_kopi_setelah_makan: 0 });
     await admin.from("konsumsi").insert({ siswi_id: korban.id, tanggal: "2026-01-07" });
     await admin.from("periode_haid").insert({ siswi_id: korban.id, mulai: "2026-01-10", selesai: "2026-01-14" });
     const ortu = await buatPenerima("ortu", korban.id);

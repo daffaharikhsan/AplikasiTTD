@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { simpanSkrining } from "../actions";
 import { HalamanLangkah, KepalaLangkah, PesanGalat } from "@/components/ui";
-import { GEJALA_5L, POLA_MAKAN, SKALA_5L } from "@/lib/skrining";
+import { GEJALA_5L, POLA_MAKAN, SKALA_5L, TEH_KOPI } from "@/lib/skrining";
 
 function Pilihan<T extends string>({
   nama,
@@ -42,18 +42,21 @@ export function FormSkrining() {
   const [makan, setMakan] = useState<Record<string, string>>({});
 
   const siap =
-    GEJALA_5L.every((g) => gejala[g.kolom] !== undefined) && POLA_MAKAN.every((q) => makan[q.kolom] !== undefined);
+    GEJALA_5L.every((g) => gejala[g.kolom] !== undefined) &&
+    makan[TEH_KOPI.kolom] !== undefined &&
+    POLA_MAKAN.every((q) => makan[q.kolom] !== undefined);
+  const skala = SKALA_5L.map((o) => ({ nilai: String(o.nilai), label: o.label }));
 
   return (
     <form action={aksi} className="contents">
       <HalamanLangkah
         aksi={
           <button type="submit" disabled={!siap || memproses} className={siap ? "btn-utama" : "btn btn-nonaktif"}>
-            {memproses ? "Menyimpan…" : siap ? "Simpan & lanjut" : "Jawab semua pertanyaan dulu"}
+            {memproses ? "Menyimpan…" : siap ? "Simpan jawaban" : "Jawab semua pertanyaan dulu"}
           </button>
         }
       >
-        <KepalaLangkah langkah={3} kembali="/mulai/kontak" />
+        <KepalaLangkah langkah={4} kembali="/mulai/aktifkan" />
 
         <div className="flex flex-col gap-1.5">
           <h1 className="judul-halaman">Cek kondisimu sebentar</h1>
@@ -80,7 +83,7 @@ export function FormSkrining() {
               nama={g.kolom}
               nilai={gejala[g.kolom] ?? null}
               ubah={(v) => setGejala((x) => ({ ...x, [g.kolom]: v }))}
-              opsi={SKALA_5L.map((o) => ({ nilai: String(o.nilai), label: o.label }))}
+              opsi={skala}
             />
           </fieldset>
         ))}
@@ -88,6 +91,15 @@ export function FormSkrining() {
         <div className="flex flex-col gap-1 pt-2">
           <h2 className="text-lg font-semibold">Kebiasaan makanmu</h2>
         </div>
+        <fieldset className="kartu flex flex-col gap-3">
+          <legend className="contents text-[15px] leading-snug font-semibold">{TEH_KOPI.tanya}</legend>
+          <Pilihan
+            nama={TEH_KOPI.kolom}
+            nilai={makan[TEH_KOPI.kolom] ?? null}
+            ubah={(v) => setMakan((x) => ({ ...x, [TEH_KOPI.kolom]: v }))}
+            opsi={skala}
+          />
+        </fieldset>
         {POLA_MAKAN.map((q) => (
           <fieldset key={q.kolom} className="kartu flex flex-col gap-3">
             <legend className="contents text-[15px] leading-snug font-semibold">{q.tanya}</legend>

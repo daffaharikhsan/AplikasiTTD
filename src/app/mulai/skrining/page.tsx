@@ -9,5 +9,6 @@ export const metadata: Metadata = { title: "Skrining" };
 export default async function HalamanSkrining() {
   const s = await siswiLogin();
   if (s.mulai_tanggal) redirect("/kalender");
+  if (!s.jumlah_kontak) redirect("/mulai/kontak");
   return <FormSkrining />;
 }

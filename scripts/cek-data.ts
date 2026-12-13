@@ -54,7 +54,7 @@ async function semua<T>(tabel: string, kolom: string): Promise<T[]> {
     semua<{ siswi_id: string; penerima_id: string }>("siswi_penerima", "siswi_id, penerima_id"),
     semua<{ id: string; peran: string; nama: string | null; berhenti: boolean }>("penerima", "id, peran, nama, berhenti"),
     semua<{ siswi_id: string | null; penerima_id: string | null; user_agent: string | null }>("push_langganan", "siswi_id, penerima_id, user_agent"),
-    semua<{ siswi_id: string; created_at: string; skor_5l: number | null; teh_kopi_saat_makan: boolean | null; makan_zat_besi: string | null }>("skrining", "siswi_id, created_at, skor_5l, teh_kopi_saat_makan, makan_zat_besi"),
+    semua<{ siswi_id: string; created_at: string; g_lesu: number | null; teh_kopi_setelah_makan: number | null; makan_zat_besi: string | null }>("skrining", "siswi_id, created_at, g_lesu, teh_kopi_setelah_makan, makan_zat_besi"),
     semua<{ siswi_id: string; tanggal: string }>("konsumsi", "siswi_id, tanggal"),
     semua<{ siswi_id: string; mulai: string; selesai: string | null }>("periode_haid", "siswi_id, mulai, selesai"),
     semua<{ target: string; status: string; kanal: string }>("log_notifikasi", "target, status, kanal"),
@@ -123,7 +123,7 @@ async function semua<T>(tabel: string, kolom: string): Promise<T[]> {
   // 3. Konsistensi
   judul("3. Konsistensi data");
   const terakhirLengkap = new Map<string, boolean>();
-  for (const k of [...skrining].sort((a, b) => a.created_at.localeCompare(b.created_at))) terakhirLengkap.set(k.siswi_id, k.skor_5l !== null && k.teh_kopi_saat_makan !== null && k.makan_zat_besi !== null);
+  for (const k of [...skrining].sort((a, b) => a.created_at.localeCompare(b.created_at))) terakhirLengkap.set(k.siswi_id, k.g_lesu !== null && k.teh_kopi_setelah_makan !== null && k.makan_zat_besi !== null);
   const tanpa5L = siswi.filter((s) => s.mulai_tanggal && !terakhirLengkap.get(s.id));
   if (tanpa5L.length) peringatan(`${tanpa5L.length} siswi skriningnya tidak lengkap (5L / pola makan kosong — skrining versi lama)`, tanpa5L.map((s) => nama(s.id)));
   else ok("Semua siswi sudah mengisi skrining 5L & pola makan");

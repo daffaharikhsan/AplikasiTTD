@@ -46,8 +46,9 @@ Akun ini dipakai bersama. Kalau Anda ingin menguji alur pendaftaran dari awal, *
 SISWI
   Daftar (nama, kelas, sekolah, nomor WA, PIN, persetujuan)
     → Kontak orang tua & guru
-    → Skrining (5L, kebiasaan makan) — sekali saja, tidak memengaruhi jadwal
     → Aktifkan pengingat + kirim link ke orang tua via WhatsApp
+    → Skrining (5L, teh/kopi, kebiasaan makan) — sekali saja, tidak memengaruhi jadwal
+    → Layar "Jawabanmu sudah tersimpan" (pesan sama untuk semua, hanya mengulang jawaban) → tombol "Mulai"
     → KALENDER: centang "Sudah minum TTD" di hari jadwal
 
 JADWAL (sama untuk semua siswi): 1 tablet seminggu sekali, setiap Rabu
@@ -87,10 +88,10 @@ Kerjakan berurutan dan centang yang berhasil. Kolom "Hasil yang diharapkan" adal
 | A2 | Isi semua kolom, PIN 6 angka, **jangan** centang persetujuan | Tombol "Daftar & lanjut" tidak bisa ditekan | ☐ |
 | A3 | Centang persetujuan → **Daftar & lanjut** | Pindah ke halaman kontak (Langkah 2) | ☐ |
 | A4 | Isi nomor orang tua **sama** dengan nomor sendiri | Muncul peringatan, tidak bisa lanjut | ☐ |
-| A5 | Isi nomor orang tua yang benar (guru boleh dikosongkan) → **Simpan & lanjut** | Pindah ke skrining (Langkah 3) | ☐ |
-| A6 | Halaman skrining | Pertanyaan 5L dan kebiasaan makan (zat besi, teh/kopi, diet, vitamin C); **tidak ada** isian Hb, diagnosis anemia, sarapan, skor, atau kategori | ☐ |
-| A7 | Jawab semua → **Simpan & lanjut** | Halaman "Satu langkah lagi" (Langkah 4) | ☐ |
-| A8 | **Lihat kalenderku** | Kalender dengan jadwal setiap Rabu | ☐ |
+| A5 | Isi nomor orang tua yang benar (guru boleh dikosongkan) → **Simpan & lanjut** | Halaman "Nyalakan pengingat" (Langkah 3) dengan tombol aktifkan & kirim link ke orang tua | ☐ |
+| A6 | **Lanjut** | Halaman skrining (Langkah 4): 5L, teh/kopi setelah makan (Tidak pernah/Kadang/Sering), zat besi, diet, vitamin C; **tidak ada** isian Hb, diagnosis anemia, sarapan, skor, atau kategori | ☐ |
+| A7 | Jawab semua → **Simpan jawaban** | Layar "Jawabanmu sudah tersimpan": mengulang butir 5L yang dijawab Kadang/Sering (bila tidak ada, seluruh daftar 5L), kalimat teh/kopi hanya bila Kadang/Sering, cara minum TTD, dan **hanya** tombol "Mulai"; tanpa skor, kategori, kata "jelek/bagus", atau label anemia | ☐ |
+| A8 | **Mulai** | Kalender (beranda) dengan jadwal setiap Rabu | ☐ |
 | A9 | Buka lagi `/mulai/skrining` | Langsung kembali ke kalender (skrining hanya sekali) | ☐ |
 | A10 | Menu **Profil** | Tidak ada bagian Hb, label anemia, atau tombol "Perbarui Hb" | ☐ |
 | A11 | Menu **Profil** → **Keluar**, lalu **Masuk** lagi dengan nomor + PIN | Kembali ke kalender | ☐ |

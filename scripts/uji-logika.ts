@@ -8,6 +8,7 @@ import { waktuPengingat, tahapJatuhTempo } from "../src/lib/tahap";
 import { saatLokal, hariDari, tambahHari, formatTanggalPanjang } from "../src/lib/waktu";
 import { normalisasiNomor, tampilNomor } from "../src/lib/telepon";
 import { zonaValid, zonaSiswi, labelZona } from "../src/lib/zona";
+import { gejalaDiulang, tehKopiDiulang } from "../src/lib/skrining";
 
 // Tanggal
 assert.equal(hariDari("2026-11-14"), 6); // Sabtu
@@ -66,5 +67,17 @@ assert.equal(zonaSiswi({ zona_waktu: null }, "Asia/Jakarta"), "Asia/Jakarta");
 assert.equal(zonaSiswi({ zona_waktu: "Asia/Jayapura" }, "Asia/Jakarta"), "Asia/Jayapura");
 assert.equal(labelZona("Asia/Makassar"), "WITA");
 assert.equal(labelZona("Asia/Jayapura"), "WIT");
+
+// Layar konfirmasi skrining (Tabel 1): ulang butir Kadang/Sering; bila tidak ada → seluruh daftar 5L
+const semua0 = { g_lesu: 0, g_letih: 0, g_lemah: 0, g_lelah: 0, g_lalai: 0 };
+assert.equal(gejalaDiulang(semua0), "lesu, letih, lemah, lelah, dan lalai");
+assert.equal(gejalaDiulang({ ...semua0, g_letih: 1 }), "letih");
+assert.equal(gejalaDiulang({ ...semua0, g_lesu: 2, g_lalai: 1 }), "lesu dan lalai");
+assert.equal(gejalaDiulang({ ...semua0, g_lesu: 2, g_lemah: 1, g_lalai: 2 }), "lesu, lemah, dan lalai");
+assert.equal(gejalaDiulang({}), "lesu, letih, lemah, lelah, dan lalai");
+assert.equal(tehKopiDiulang(2), "sering");
+assert.equal(tehKopiDiulang(1), "kadang");
+assert.equal(tehKopiDiulang(0), null);
+assert.equal(tehKopiDiulang(null), null);
 
 console.log("Semua uji logika lulus ✓");

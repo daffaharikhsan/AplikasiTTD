@@ -20,7 +20,7 @@ type RelasiB = { siswi_id: string; penerima_id: string };
 type PushB = { siswi_id: string | null; penerima_id: string | null };
 type LogB = { status: string; target: string };
 type KunjunganB = { siswi_id: string; topik: string; created_at: string };
-type SkriningB = { siswi_id: string; skor_5l: number | null; teh_kopi_saat_makan: boolean | null; created_at: string };
+type SkriningB = { siswi_id: string; g_lesu: number | null; teh_kopi_setelah_makan: number | null; created_at: string };
 
 const EKSPOR = [
   ["kepatuhan-harian", "Kepatuhan harian (per siswi per jadwal)"],
@@ -58,7 +58,7 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
     ambilSemua<PushB>("push_langganan", "siswi_id, penerima_id"),
     ambilSemua<LogB>("log_notifikasi", "status, target"),
     ambilSemua<KunjunganB>("kunjungan_edukasi", "siswi_id, topik, created_at", [{ kolom: "created_at" }]),
-    ambilSemua<SkriningB>("skrining", "siswi_id, skor_5l, teh_kopi_saat_makan, created_at", [{ kolom: "created_at" }]),
+    ambilSemua<SkriningB>("skrining", "siswi_id, g_lesu, teh_kopi_setelah_makan, created_at", [{ kolom: "created_at" }]),
   ]);
 
   // ---- Akses edukasi per siswi (PRD Draf 3, bagian 5) ----
@@ -83,7 +83,7 @@ export default async function Peneliti({ searchParams }: PageProps<"/peneliti">)
   // ---- Skrining (5L & teh/kopi) lengkap, dari skrining terakhir tiap siswi ----
   const skriningTerakhir = new Map<string, SkriningB>();
   for (const k of skriningData) skriningTerakhir.set(k.siswi_id, k);
-  const skrining5LLengkap = [...skriningTerakhir.values()].filter((k) => k.skor_5l !== null && k.teh_kopi_saat_makan !== null).length;
+  const skrining5LLengkap = [...skriningTerakhir.values()].filter((k) => k.g_lesu !== null && k.teh_kopi_setelah_makan !== null).length;
 
   const rekapPer = new Map(rekap.map((r) => [r.siswi_id, r]));
   const pushSiswi = new Set(push.map((p) => p.siswi_id).filter(Boolean));

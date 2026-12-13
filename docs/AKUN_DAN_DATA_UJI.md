@@ -27,8 +27,9 @@ Daftar biasa lewat aplikasi. Tidak ada kode OTP, jadi nomor fiktif pun bisa dipa
 3. Centang persetujuan → **Daftar & lanjut**.
 4. **Kontak orang tua:** isi nomor fiktif lain, misalnya `0812 0000 0111`. Nomor ini tidak boleh sama dengan nomor siswi.
 5. **Kontak guru:** boleh dikosongkan, atau isi `0812 0000 0999` supaya semua akun uji memakai **satu guru uji yang sama**.
-6. **Skrining:** jawab pertanyaan 5L dan kebiasaan makan (bebas). Jawaban tidak memengaruhi jadwal.
-7. Di halaman berikutnya, tekan **Aktifkan pengingat**. Jadwal otomatis sama untuk semua siswi (bawaan Rabu 07.00).
+6. Di halaman **Nyalakan pengingat**, tekan **Aktifkan pengingat**, lalu **Lanjut**.
+7. **Skrining:** jawab pertanyaan 5L, teh/kopi, dan kebiasaan makan (bebas) → **Simpan jawaban**. Jawaban tidak memengaruhi jadwal.
+8. Layar **Jawabanmu sudah tersimpan** → **Mulai**. Jadwal otomatis sama untuk semua siswi (bawaan Rabu 07.00).
 
 Kalau penguji memakai **nomor WhatsApp aslinya sendiri**, itu juga boleh. Yang penting nama tetap diawali `UJI`.
 
